@@ -367,6 +367,17 @@
   .hrow .hc { flex: 1; min-width: 0; }
   .hrow .hs { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
   .hrow .hs.pend { background: rgba(0,212,255,.18); color: #00a9cc; } .hrow .hs.done { background: rgba(53,208,127,.15); color: var(--have); }
+
+  /* barra extra (LE, Black Gold, Relics) */
+  .progress { margin-bottom: 8px; }
+  .progress.xtra { margin: 0 0 14px; gap: 12px; }
+  .progress.xtra .bar { height: 5px; }
+  .progress.xtra .bar > i { background: linear-gradient(90deg, #ff9f1a, #ffd34d); }
+  .progress.xtra b { font-size: 12px; font-weight: 500; }
+
+  .pgs { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 9px; align-items: center; padding-top: 18px; padding-bottom: 14px; }
+  .pgs .progress, .pgs .progress.xtra { display: contents; margin: 0; }
+  .pgs b { text-align: right; }
 </style>
 </head>
 <body>
@@ -387,7 +398,8 @@
       <button class="chip" id="chip" data-s="local">A iniciar…</button>
     </div>
   </div>
-  <div class="wrap"><div class="progress"><div class="bar"><i id="barfill"></i></div><b id="total"></b></div></div>
+  <div class="wrap pgs"><div class="progress"><div class="bar"><i id="barfill"></i></div><b id="total"></b></div>
+    <div class="progress xtra"><div class="bar"><i id="barfill2"></i></div><b id="total2"></b></div></div>
   <div class="checker"></div>
 </header>
 <div class="fbanner" id="fbanner" hidden><div class="wrap fb-in">
@@ -1189,15 +1201,23 @@ function render() {
   hydrateThumbs();
   if (view === "binder") renderBinder();
 }
+// Os 100% são a caderneta: set base (1–353) + as exclusivas das latas (Guardians, Sunshine State, Greats of the Grid).
+// Limited Editions, Black Gold e Relics ficam numa barra extra à parte e não entram nos 100%.
+const EXTRA_RE = /^(LIMITED EDITIONS|BLACK GOLD|MANUFACTURED RELICS|RACEDAY RELICS)/;
+const isExtra = c => EXTRA_RE.test(c.sub);
 function updateTotal() {
-  const n = CARDS.filter(c => have.has(c.n)).length;
-  const pct = n / CARDS.length * 100;
+  const core = CARDS.filter(c => !isExtra(c)), xtra = CARDS.filter(isExtra);
+  const n = core.filter(c => have.has(c.n)).length, nx = xtra.filter(c => have.has(c.n)).length;
+  const pct = n / core.length * 100, pctx = xtra.length ? nx / xtra.length * 100 : 0;
   let spare = 0, all = 0;
   for (const c of CARDS) { const q = have.get(c.n); all += q; if (q > 1) spare += q - 1; }
-  $("total").textContent = `${n} / ${CARDS.length} (${pct.toFixed(1)}%)` + (spare ? ` · ${spare} repetidas` : "");
-  $("total").title = `${all} cartas no total, contando repetidas`;
+  $("total").textContent = `${n} / ${core.length} (${pct.toFixed(1)}%)` + (spare ? ` · ${spare} repetidas` : "");
+  $("total").title = `Caderneta: set base + exclusivas das latas. ${all} cartas no total, contando repetidas e extras.`;
   $("barfill").style.width = pct + "%";
-  $("sHave").textContent = n; $("sMiss").textContent = CARDS.length - n; $("sDup").textContent = spare;
+  $("total2").textContent = `Extras ${nx} / ${xtra.length}`;
+  $("total2").title = "Limited Editions, Black Gold e Relics: não contam para os 100% da caderneta.";
+  $("barfill2").style.width = pctx + "%";
+  $("sHave").textContent = n; $("sMiss").textContent = core.length - n; $("sDup").textContent = spare;
 }
 
 
