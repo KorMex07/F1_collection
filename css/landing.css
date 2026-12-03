@@ -1,0 +1,32 @@
+/* ===== Intro (landing) ===== */
+/* O chão mede 112vw: com o viewBox do SVG centrado na pista, a pista cabe sempre na largura do ecrã
+   (390 px incluído). A relva do SVG sai do enquadramento (overflow visible), por isso não há margens. */
+#intro { --ix-g: 112vw; overflow: hidden; color: #fff; font-family: var(--font); contain: strict; height: 100vh; height: 100dvh; }
+.ix-sky, .ix-layer, .ix-speed { position: absolute; inset: 0; pointer-events: none; }
+.ix-sky i { position: absolute; inset: 0; }
+.ix-sky .s1 { background: radial-gradient(120% 80% at 50% 0%, #e9f6ff 0%, #9fd3ff 45%, #5aa9ec 100%); opacity: 1; }
+.ix-sky .s2 { background: linear-gradient(#8fbfd9, #6f9a7d); opacity: 0; }
+
+.ix-ground { position: absolute; left: 50%; top: 50%; width: var(--ix-g); height: var(--ix-g); margin: calc(var(--ix-g) / -2) 0 0 calc(var(--ix-g) / -2); transform-origin: 50% 50%; will-change: transform, opacity; z-index: 1; }
+.ix-ground svg, .ix-ground img { display: block; }
+.ix-ground svg { overflow: visible; }
+
+/* cena final sem animação (Fase 3) e versão para movimento reduzido (Fase 4) */
+html.intro-static #intro { background: #2f7a35; }
+html.intro-static .ix-sky .s1, html.intro-static .ix-sky .s2 { opacity: 0; }
+html.intro-static .ix-ground { transform: none; opacity: 1; }
+
+.ix-title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+.ix-title::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 50% at 50% 50%, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); }
+.ix-kicker { margin: 0; font-size: var(--fs-xs); letter-spacing: .22em; text-transform: uppercase; color: #ffb3ad; font-weight: 700; }
+#intro h1 { margin: 6px 0 0; font: 900 italic clamp(44px, 11vw, 120px)/.92 var(--font); text-transform: uppercase; letter-spacing: -0.02em; text-shadow: 0 6px 30px rgba(0,0,0,.55); }
+#intro h1 span { display: block; }
+#intro h1 .r { color: var(--accent); -webkit-text-stroke: 1px rgba(255,255,255,.25); }
+.ix-sub { margin: 10px 0 26px; font-size: var(--fs-lg); opacity: .9; }
+
+.ix-enter { justify-self: center; display: inline-flex; gap: 10px; align-items: center; height: 56px; padding: 0 30px; border: 0; border-radius: var(--r-pill); background: var(--accent); color: #fff; font: 700 17px var(--font); box-shadow: 0 10px 30px rgba(225,6,0,.5); cursor: pointer; }
+.ix-enter:hover { background: var(--accent-hi); }
+.ix-enter:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.ix-skip { position: absolute; z-index: 10; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); height: 38px; padding: 0 14px; display: inline-flex; gap: 6px; align-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: var(--r-pill); background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font: 600 14px var(--font); cursor: pointer; }
+.ix-skip:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
