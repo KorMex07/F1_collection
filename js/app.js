@@ -712,7 +712,7 @@ function applyView() {
   document.querySelectorAll("#vw button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
   if (view === "binder") renderBinder();
 }
-function goPage(p) { bpage = p; renderBinder(); lsSet(BPAGE_KEY, String(bpage)); }
+function goPage(p) { const from = bpage; bpage = p; if (window.BinderFX) BinderFX.turn(from, renderBinder); else renderBinder(); lsSet(BPAGE_KEY, String(bpage)); }
 $("vw").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   view = b.dataset.v; lsSet(VIEW_KEY, view); applyView(); window.scrollTo(0, 0);
