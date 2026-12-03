@@ -41,6 +41,9 @@ for (const s of sizes) {
         const a = JSON.parse(f).sort((x, y) => x - y);
         const q = p => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))].toFixed(1) : "n/d";
         console.log(`  CPU ${cpu || 1}x: ${a.length} frames, p50 ${q(.5)} ms, p95 ${q(.95)} ms, máx ${q(1)} ms`);
+        const cs = JSON.parse(await b.evalJs("JSON.stringify(window.__introCost || [])")).sort((x, y) => x - y);
+        const qc = p => cs.length ? cs[Math.min(cs.length - 1, Math.floor(cs.length * p))].toFixed(2) : "n/d";
+        console.log(`          custo de render(t) por frame: p50 ${qc(.5)} ms, p95 ${qc(.95)} ms, máx ${qc(1)} ms (o que importa; o Chrome sem ecrã não tem vsync e os intervalos acima não são fiáveis)`);
       }
     } else {
       for (const t of ts) {

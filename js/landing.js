@@ -27,12 +27,24 @@ window.Intro = (() => {
   function mulberry32(a) {   // gerador com semente: todo o aleatório da intro passa por aqui
     return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
+  // ---------- câmara onboard (canvas 2D, pseudo-3D) ----------
+  const SEG = 200, ROAD_HALF = 900, RUMBLE = 150, CAM_H = 1500, CAM_DEPTH = 0.84, NEAR = 60;
+  const VMAX = 9000, KMH_MAX = 318, CURVE = 0.00012;
+  const GRASS = ["#173d1d", "#1a4421"], RUMB = ["#c40500", "#d9d9de"], ASPH = ["#2a2a30", "#2d2d34"];
+  function position(t) {   // distância percorrida (fórmula fechada: arranque com aceleração decrescente, depois velocidade constante)
+    const D = TL.RAMP[1] - TL.RAMP[0];
+    if (t <= TL.RAMP[0]) return 0;
+    if (t <= TL.RAMP[1]) { const u = (t - TL.RAMP[0]) / D; return VMAX * D * (u * u - u * u * u / 3); }
+    return VMAX * D * (2 / 3) + VMAX * (t - TL.RAMP[1]);
+  }
+  const speedAt = t => { const u = lin(t, TL.RAMP[0], TL.RAMP[1]); return VMAX * (2 * u - u * u); };
   // escreve no estilo só quando o valor muda (evita trabalho repetido por frame)
   const setS = (e, prop, v) => { const c = e.__s || (e.__s = {}); if (c[prop] !== v) { c[prop] = v; e.style[prop] = v; } };
 
   let state = "idle";   // idle | playing | frozen (?introT) | title | exiting | done
-  let t0 = 0, pausedMs = 0, hiddenAt = 0, raf = 0, mobile = false, rng = Math.random, perf = null, lastNow = 0;
+  let t0 = 0, pausedMs = 0, hiddenAt = 0, raf = 0, mobile = false, rng = Math.random, perf = null, cost = [], lastNow = 0;
   const $ = s => el.querySelector(s);
+  let roadEl, ctx, W = 0, H = 0, K = 1, HZ0 = 0, dpr = 1, DRAW = 70, N_LINES = 12, skyGrad, treePath, treeData = [], lineAng = [], roadFreed = false;
   let sceneEl, titleEl, kickerEl, h1El, subEl, enterEl, veilEl, lightsEl, ambEl, pods = [], glows = [];
 
   function cleanUrl() {   // limpa ?intro= e #app; os parâmetros de depuração (introT, introSeed, introPerf) ficam
@@ -56,7 +68,79 @@ window.Intro = (() => {
     // reflexo vermelho no ecrã: sobe em degraus suaves (máx. 0,175) e apaga-se no lights out
     setS(ambEl, "opacity", (t < TL.OUT ? .035 * n : .175 * (1 - lin(t, TL.OUT, TL.OUT + .08))).toFixed(3));
   }
-  function renderRoad(t) {}
+  function initRoad() {
+    ctx = roadEl.getContext("2d", { alpha: false });
+    if (!ctx) return;
+    DRAW = mobile ? 70 : 120; N_LINES = mobile ? 12 : 24;
+    treeData = Array.from({ length: 48 }, () => ({ fx: rng(), w: 20 + rng() * 60, h: 6 + rng() * 20 }));
+    lineAng = Array.from({ length: N_LINES }, () => rng() * Math.PI * 2);
+    resize();
+    window.addEventListener("resize", resize);
+  }
+  function resize() {
+    if (!ctx || roadFreed) return;
+    W = innerWidth; H = innerHeight;
+    K = Math.max(W, H * .62) / 2; HZ0 = H * .46;
+    dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+    while (W * H * dpr * dpr > 4e6 && dpr > .75) dpr -= .25;
+    roadEl.width = Math.round(W * dpr); roadEl.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    skyGrad = ctx.createLinearGradient(0, 0, 0, HZ0 + 4);
+    skyGrad.addColorStop(0, "#0b1020"); skyGrad.addColorStop(.7, "#1e2440"); skyGrad.addColorStop(1, "#4a2a33");
+    treePath = new Path2D();   // lombas de árvores no horizonte, em coordenadas relativas ao horizonte
+    treeData.forEach(d => { const x = d.fx * W; treePath.moveTo(x - d.w, 2); treePath.quadraticCurveTo(x, -d.h * 2, x + d.w, 2); treePath.closePath(); });
+    if (state === "frozen" || state === "title") render(curT);
+  }
+  function quad(c, ax, ay, bx, by, cx, cy, dx, dy, col) {
+    c.fillStyle = col; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(cx, cy); c.lineTo(dx, dy); c.closePath(); c.fill();
+  }
+  function drawRoad(t) {
+    const pos = position(t), sf = speedAt(t) / VMAX;
+    const CX = W / 2 + 1.6 * sf * Math.sin(t * 71.3) * Math.cos(t * 43.1), HZ = HZ0 + 1.2 * sf * Math.sin(t * 57.7);
+    const curv = CURVE * Math.sin(pos / 12000);
+    const c = ctx;
+    c.fillStyle = skyGrad; c.fillRect(0, 0, W, HZ + 2);
+    c.save(); c.translate(0, HZ); c.fillStyle = "#0e1a14"; c.fill(treePath); c.restore();
+    c.fillStyle = GRASS[0]; c.fillRect(0, HZ, W, H - HZ);
+    const base = Math.floor(pos / SEG);
+    for (let n = DRAW - 1; n >= 0; n--) {
+      const i = base + n;
+      let zr1 = i * SEG - pos; const zr2 = zr1 + SEG;
+      if (zr2 <= NEAR) continue;
+      if (zr1 < NEAR) zr1 = NEAR;
+      const s1 = CAM_DEPTH / zr1, s2 = CAM_DEPTH / zr2;
+      const x1 = CX + s1 * curv * zr1 * zr1 / 2 * K, x2 = CX + s2 * curv * zr2 * zr2 / 2 * K;
+      const y1 = HZ + s1 * CAM_H * K, y2 = HZ + s2 * CAM_H * K;
+      if (y2 > H || y1 < HZ) continue;
+      const w1 = s1 * ROAD_HALF * K, w2 = s2 * ROAD_HALF * K, r1 = s1 * RUMBLE * K, r2 = s2 * RUMBLE * K;
+      c.fillStyle = GRASS[(i >> 1) & 1]; c.fillRect(0, y2, W, y1 - y2 + 1);
+      const rc = RUMB[Math.floor(i / 4) & 1];
+      quad(c, x1 - w1 - r1, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 - r2, y2, rc);
+      quad(c, x1 + w1, y1, x1 + w1 + r1, y1, x2 + w2 + r2, y2, x2 + w2, y2, rc);
+      quad(c, x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, ASPH[(i >> 2) & 1]);
+      if (i % 4 < 2) {
+        const o1 = s1 * ROAD_HALF / 3 * K, o2 = s2 * ROAD_HALF / 3 * K, l1 = s1 * ROAD_HALF / 80 * K, l2 = s2 * ROAD_HALF / 80 * K;
+        quad(c, x1 - o1 - l1, y1, x1 - o1 + l1, y1, x2 - o2 + l2, y2, x2 - o2 - l2, y2, "rgba(217,217,222,.8)");
+        quad(c, x1 + o1 - l1, y1, x1 + o1 + l1, y1, x2 + o2 + l2, y2, x2 + o2 - l2, y2, "rgba(217,217,222,.8)");
+      }
+    }
+    // linhas de velocidade a sair do ponto de fuga
+    if (sf > .02) {
+      c.lineWidth = mobile ? 1.2 : 1.5; c.lineCap = "round";
+      const big = Math.max(W, H);
+      for (let j = 0; j < N_LINES; j++) {
+        const r = (j * .137 + pos / 2600) % 1, R = 40 + r * r * .75 * big, L = (40 + 220 * r * r) * sf, a = lineAng[j];
+        c.strokeStyle = `rgba(255,255,255,${(.35 * sf * r).toFixed(3)})`;
+        c.beginPath(); c.moveTo(CX + R * Math.cos(a), HZ + R * Math.sin(a)); c.lineTo(CX + (R + L) * Math.cos(a), HZ + (R + L) * Math.sin(a)); c.stroke();
+      }
+    }
+  }
+  function renderRoad(t) {
+    if (!ctx || roadFreed) return;
+    if (t < TL.ROAD_IN[0] || t >= TL.SWAP) { setS(roadEl, "opacity", "0"); return; }
+    setS(roadEl, "opacity", lin(t, TL.ROAD_IN[0], TL.ROAD_IN[1]).toFixed(3));
+    drawRoad(t);
+  }
   function renderCards(t) {}
   function renderHud(t) {}
   function renderFinish(t) {}
@@ -78,7 +162,9 @@ window.Intro = (() => {
     setS(enterEl, "opacity", v.toFixed(3)); setS(enterEl, "transform", `scale(${(.9 + .1 * eBack(v)).toFixed(4)})`);
     el.classList.toggle("ix-shown", t >= TL.KICKER[0]);
   }
+  let curT = 0;
   function render(t) {
+    curT = t;
     renderLights(t); renderRoad(t); renderCards(t); renderHud(t); renderFinish(t); renderScene(t); renderTitle(t);
   }
 
@@ -89,11 +175,15 @@ window.Intro = (() => {
     if (perf && lastNow) perf.push(now - lastNow);
     lastNow = now;
     const t = (now - t0 - pausedMs) / 1000;
+    const c0 = perf ? performance.now() : 0;
     render(Math.min(t, TL.END));
+    if (perf) cost.push(performance.now() - c0);
     if (t >= TL.END) toTitle(); else raf = requestAnimationFrame(tick);
   }
-  function freeHeavy() {   // liberta o que só serve durante a animação (as fases seguintes acrescentam aqui)
+  function freeHeavy() {   // liberta o que só serve durante a animação
     document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("resize", resize);
+    if (ctx && !roadFreed) { roadFreed = true; roadEl.style.display = "none"; roadEl.width = 0; roadEl.height = 0; }
   }
   function focusEnter() { if (state === "title") enterEl.focus({ preventScroll: true }); }
   function toTitle() {
@@ -161,7 +251,7 @@ window.Intro = (() => {
     if (app) app.inert = true;
     sceneEl = $("#ixScene"); titleEl = $(".ix-title"); kickerEl = $(".ix-kicker"); h1El = $("h1"); subEl = $(".ix-sub");
     enterEl = $("#ixEnter"); veilEl = $(".ix-veil");
-    lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
+    roadEl = $("#ixRoad"); lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
 
     enterEl.addEventListener("click", () => exit("enter"));
     $("#ixSkip").addEventListener("click", () => exit("skip"));
@@ -178,6 +268,7 @@ window.Intro = (() => {
     mobile = innerWidth < 640 || (navigator.hardwareConcurrency || 8) <= 4;
     el.classList.toggle("ix-m", mobile);
     try {
+      initRoad();
       if (qs.has("introT")) {   // depuração: congela a intro nesse instante e não arranca a animação
         const T = clamp(Number(qs.get("introT")) || 0, 0, TL.END);
         state = T >= TL.END ? "title" : "frozen";
@@ -187,7 +278,7 @@ window.Intro = (() => {
         return;
       }
       if (RM.matches || !el.animate) { staticTitle(); return; }
-      if (qs.has("introPerf")) perf = window.__introFrames = [];
+      if (qs.has("introPerf")) { perf = window.__introFrames = []; cost = window.__introCost = []; }
       state = "playing";
       render(0);
       document.addEventListener("visibilitychange", onVisibility);
