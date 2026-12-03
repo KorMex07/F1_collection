@@ -76,3 +76,14 @@ html.intro-static .ix-ground { transform: none; opacity: 1; }
 
 /* foco programático no título depois de sair da intro: não é um controlo, sem anel */
 #ttl:focus { outline: none; }
+
+/* ===== Foto de fundo (Eau Rouge, Spa-Francorchamps) ===== */
+.ix-photo { position: absolute; inset: 0; z-index: 1; opacity: 0; transform: scale(1.18); will-change: transform, opacity; pointer-events: none;
+  background-color: #1b2a22; background-size: cover; background-repeat: no-repeat; background-position: 40% 50%; }
+.ix-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,.04) 38%, rgba(0,0,0,.5)); }
+/* cena estática com foto: sem o circuito SVG */
+html.intro-static #intro.ix-photo-on .ix-ground { display: none; }
+html.intro-static #intro.ix-photo-on .ix-photo { opacity: 1; transform: none; }
+.ix-credit { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); display: none; font-size: 11px; color: rgba(255,255,255,.72); text-decoration: none; text-shadow: 0 1px 3px rgba(0,0,0,.7); padding: 4px 2px; }
+.ix-credit:hover, .ix-credit:focus-visible { color: #fff; text-decoration: underline; }
+#intro.ix-photo-on.ix-shown .ix-credit { display: block; }

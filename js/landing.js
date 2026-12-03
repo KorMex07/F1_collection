@@ -2,9 +2,12 @@
 window.Intro = (() => {
   const root = document.documentElement, el = document.getElementById("intro");
   const RM = matchMedia("(prefers-reduced-motion: reduce)");
-  // Pontos de entrada para fotos do utilizador (vazio = cenas e cartas desenhadas por nós)
-  const INTRO_GROUND_PHOTO = "";
-  const INTRO_CARD_IMAGES = [];   // ex.: ["assets/intro/c1.jpg", ...]
+  // Foto de fundo do título (vazio = circuito desenhado em SVG) e fotos das cartas (vazio = cartas desenhadas).
+  // A lista de cartas é escrita por tools/intro_cards.py a partir da pasta assets/intro/cards/.
+  const INTRO_PHOTO = "assets/intro/spa-eau-rouge.jpg", INTRO_PHOTO_POS = "40% 50%";
+  // intro-cards:begin
+  const INTRO_CARD_IMAGES = [];
+  // intro-cards:end
 
   // Modelo da queda: a câmara desce de H0 para H1; um objeto à altitude a tem escala F / (H - a)
   const F = 120, H0 = 1500, H1 = 120, NEAR = 30, FALL_MS = 4600;
@@ -24,7 +27,7 @@ window.Intro = (() => {
   }
 
   let done = false, landed = false, objs = [], raf = 0, t0 = 0, pausedMs = 0, hiddenAt = 0;
-  let ground, s1, s2, speed;
+  let ground, s1, s2, speed, photoEl, photoReady = false, photoDecided = false, usePhoto = false;
 
   function cleanUrl() {
     if (/[?&]intro=|#app/.test(location.search + location.hash)) history.replaceState(null, "", location.pathname);
@@ -68,14 +71,20 @@ window.Intro = (() => {
   }
 
   // ---------- construção da cena ----------
-  function pickCards(k) {
-    const pool = CARDS.filter(c => c.name).sort(() => Math.random() - .5);
-    const per = {}, out = [];
-    for (const c of pool) {
-      per[c.sub] = (per[c.sub] || 0) + 1;
-      if (per[c.sub] > 2) continue;      // no máximo 2 por série
-      out.push(c);
-      if (out.length >= k) break;
+  // cor da carta desenhada: a da equipa (mais variedade); sem equipa, a da série
+  const TEAM_COL = [[/McLaren/, "#ff8000"], [/Mercedes/, "#00d2be"], [/Ferrari/, "#e8002d"], [/Red Bull Racing/, "#3671c6"],
+    [/Williams/, "#37bedd"], [/Haas/, "#b6babd"], [/Racing Bulls/, "#6692ff"], [/Aston Martin/, "#229971"],
+    [/Audi/, "#c8ccd4"], [/Alpine/, "#2293d1"], [/Cadillac/, "#caa24d"]];
+  const cardColor = c => { const m = TEAM_COL.find(([re]) => re.test(c.team || "")); return m ? m[1] : GROUP_COLOR(c.sub); };
+  function pickCards(k) {   // equipas e séries variadas: 1 por equipa, depois até 2 e 3
+    const pool = CARDS.filter(c => c.name && c.team).sort(() => Math.random() - .5);
+    const out = [], teams = {}, subs = {};
+    for (const limit of [1, 2, 3]) {
+      for (const c of pool) {
+        if (out.length >= k) return out;
+        if (out.includes(c) || (teams[c.team] || 0) >= limit || (subs[c.sub] || 0) >= 2) continue;
+        out.push(c); teams[c.team] = (teams[c.team] || 0) + 1; subs[c.sub] = (subs[c.sub] || 0) + 1;
+      }
     }
     return out;
   }
@@ -85,7 +94,7 @@ window.Intro = (() => {
     const back = `<div class="b"><span>TA·26</span></div>`;
     d.innerHTML = img
       ? `<div class="f"><img src="${esc(img)}" alt=""></div>${back}`
-      : `<div class="f" style="--ac:${GROUP_COLOR(c.sub)}"><i class="band"></i><b class="n">#${esc(c.n)}</b><span class="nm">${esc(titleOf(c))}</span><span class="sb">${esc(cleanSub(c.sub))}</span></div>${back}`;
+      : `<div class="f" style="--ac:${cardColor(c)}"><i class="band"></i><b class="n">#${esc(c.n)}</b><span class="nm">${esc(titleOf(c))}</span><span class="sb">${esc(cleanSub(c.sub))}</span></div>${back}`;
     return d;
   }
   function build(mobile) {
@@ -129,7 +138,15 @@ window.Intro = (() => {
     const ms = now - t0 - pausedMs, p = clamp(ms / FALL_MS), t = ms / 1000;
     const H = H1 + (H0 - H1) * (1 - fall(p));
     ground.style.transform = `scale(${(F / H).toFixed(4)})`;
-    ground.style.opacity = lin(p, .12, .45).toFixed(3);
+    if (!photoDecided && p >= .3) {   // a foto só entra se já estiver carregada e descodificada; senão fica o circuito SVG
+      photoDecided = true; usePhoto = photoReady;
+      if (usePhoto) el.classList.add("ix-photo-on");
+    }
+    ground.style.opacity = (lin(p, .12, .45) * (usePhoto ? 1 - lin(p, .3, .5) : 1)).toFixed(3);
+    if (usePhoto) {
+      photoEl.style.opacity = lin(p, .3, .62).toFixed(3);
+      photoEl.style.transform = `scale(${(1 + .18 * (1 - lin(p, .3, 1)) ** 3).toFixed(4)})`;
+    }
     s1.style.opacity = (1 - lin(p, .35, .7)).toFixed(3);
     s2.style.opacity = (lin(p, .35, .6) * (1 - lin(p, .7, .9))).toFixed(3);
     speed.style.opacity = (lin(p, .25, .55) * (1 - lin(p, .82, .94)) * .55).toFixed(3);
@@ -172,8 +189,8 @@ window.Intro = (() => {
     cancelAnimationFrame(raf);
     document.removeEventListener("visibilitychange", onVisibility);
     objs.forEach(o => o.el.remove()); objs = [];
-    ground.style.willChange = "auto";
-    ground.animate([{ transform: "scale(1)" }, { transform: "scale(1.015)" }, { transform: "scale(1)" }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
+    ground.style.willChange = "auto"; photoEl.style.willChange = "auto";
+    (usePhoto ? photoEl : ground).animate([{ transform: "scale(1)" }, { transform: "scale(1.015)" }, { transform: "scale(1)" }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
     showTitle(false);
   }
   // cena final sem queda: movimento reduzido ou se algo falhar
@@ -182,23 +199,34 @@ window.Intro = (() => {
     cancelAnimationFrame(raf);
     objs.forEach(o => o.el.remove()); objs = [];
     root.classList.add("intro-static");
+    if (photoReady) el.classList.add("ix-photo-on");
     if (el.animate) showTitle(true); else { el.classList.remove("ix-falling"); el.classList.add("ix-shown"); document.getElementById("ixEnter").focus({ preventScroll: true }); }
   }
 
+  // carrega e descodifica a foto antes de a mostrar (descodificar 2400 px durante a queda faria saltar frames)
+  function loadPhoto() {
+    if (!INTRO_PHOTO) return;
+    const im = new Image();
+    im.src = INTRO_PHOTO;
+    (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => {
+      photoEl.style.backgroundImage = `url("${INTRO_PHOTO}")`;
+      photoEl.style.backgroundPosition = INTRO_PHOTO_POS;
+      photoReady = true;
+      if (!done && landed && root.classList.contains("intro-static")) el.classList.add("ix-photo-on");   // cena estática: a foto chegou depois
+    }).catch(() => {});
+  }
   function start() {
     cleanUrl();
     if (!root.classList.contains("intro-on") || !el) { if (el) el.remove(); return; }
     window.__introStarted = true;
     const app = document.getElementById("app");
     if (app) app.inert = true;
-    if (INTRO_GROUND_PHOTO) {
-      document.getElementById("ixGround").innerHTML = `<img src="${INTRO_GROUND_PHOTO}" alt="" style="width:100%;height:100%;object-fit:cover">`;
-    }
     document.getElementById("ixEnter").addEventListener("click", () => exit("enter"));
     document.getElementById("ixSkip").addEventListener("click", () => exit("skip"));
     document.addEventListener("keydown", e => { if (!done && e.key === "Escape") exit("skip"); });
 
-    ground = document.getElementById("ixGround");
+    ground = document.getElementById("ixGround"); photoEl = document.getElementById("ixPhoto");
+    loadPhoto();
     s1 = el.querySelector(".ix-sky .s1"); s2 = el.querySelector(".ix-sky .s2"); speed = el.querySelector(".ix-speed");
     el.classList.add("ix-falling");
     if (RM.matches || !el.animate) { staticScene(); return; }

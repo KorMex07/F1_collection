@@ -36,18 +36,15 @@
 - S4. O tema continua a seguir `prefers-color-scheme`. O tema manual é opcional (O4).
 - S5. **Decidido pelo utilizador:** o iPhone não é prioritário. Durante as fases testa-se só no browser do computador (emulação a 390 px). Os testes no iPhone real fazem-se **depois do merge** (§Merge, passo 4). Mesmo assim, todas as regras para iOS deste plano continuam obrigatórias.
 - S6. `sql/` não entra nos commits deste trabalho, a não ser que o utilizador peça.
-- S7. As imagens de `img/` não são modificadas. As cartas a voar e a pista são desenhadas por nós (CSS/SVG), com pontos de entrada (`INTRO_CARD_IMAGES`, `INTRO_GROUND_PHOTO`) para fotos que o utilizador lá ponha. **Quem executa não descarrega nem copia imagens do site da Topps nem de outras fontes** (ver §1.1).
+- S7. As imagens de `img/` não são modificadas. Fotos da intro: ver §1.1 (foto do Eau Rouge com licença aberta; cartas do utilizador via `tools/intro_cards.py`).
 
 
-### 1.1 Imagens das cartas da Topps (decisão)
+### 1.1 Imagens da intro (decisão revista em 2026-12-03)
 
-O utilizador sugeriu usar as imagens das cartas publicadas no site da Topps. Este plano **não** inclui descarregá-las nem copiá-las, e quem executa não o deve fazer:
-- São arte com direitos de autor da Topps e dos licenciadores (F1, equipas, pilotos). Pô-las no repositório e no GitHub Pages é redistribuí-las publicamente.
-- Ligar diretamente às imagens no servidor da Topps (*hotlink*) também não: depende de um site de terceiros, pode deixar de funcionar a qualquer momento e não funciona offline.
-
-O que fica no plano:
-- As cartas desenhadas em CSS (número, nome, cor da série) na intro e na caderneta.
-- Os pontos de entrada `INTRO_CARD_IMAGES` e `INTRO_GROUND_PHOTO` (`js/landing.js`): se o utilizador quiser lá pôr imagens (por exemplo, fotos que tire às suas próprias cartas), basta pôr os ficheiros em `assets/intro/` e escrever os caminhos. A decisão sobre o que lá pôr é do utilizador.
+O utilizador pediu fotos reais: as cartas da loja da Topps e uma foto real de uma pista (ao nível do chão, não aérea). Resultado:
+- **Foto de fundo:** foto do Eau Rouge (Spa-Francorchamps), do Wikimedia Commons, licença CC BY-SA 2.0, autor United Autosports (`assets/intro/spa-eau-rouge.jpg`, créditos em `assets/intro/CREDITS.md` e no canto da intro). O circuito SVG fica como alternativa se a foto não carregar. Não se encontrou foto limpa de Silverstone ao nível do chão com licença aberta; para trocar, alterar `INTRO_PHOTO` em `js/landing.js`.
+- **Fotos das cartas:** não foi possível obtê-las: a loja da Topps bloqueia pedidos automáticos (403) e não se contorna. O utilizador guarda as imagens em `assets/intro/cards/` e corre `python3 tools/intro_cards.py`, que escreve a lista em `js/landing.js` e atualiza o `?v=`. Sem imagens, usam-se cartas desenhadas por nós, nas cores das equipas.
+- Quem executa o plano **não** descarrega imagens de lojas ou sites com bloqueio; só ficheiros que o utilizador ponha na pasta ou de fontes com licença aberta.
 
 ---
 
