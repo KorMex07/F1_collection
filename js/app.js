@@ -260,8 +260,10 @@ function openLogin() {
 
 // ---------- Adicionar cartas ----------
 function addCard(n, q) {
-  have.set(n, have.get(n) + (q || 1));
+  const was = have.get(n);
+  have.set(n, was + (q || 1));
   save(); render();
+  if (!was && window.BinderFX) BinderFX.checkComplete([n]);
 }
 
 function parseBulk(text) {
@@ -303,8 +305,9 @@ function openBulk() {
   m.querySelector("#bx").onclick = m.close;
   m.querySelector("#bgo").onclick = () => {
     const total = cur.list.reduce((a, x) => a + x.q, 0);
+    const fresh = cur.list.filter(x => !have.has(x.card.n)).map(x => x.card.n);
     for (const { card, q } of cur.list) have.set(card.n, have.get(card.n) + q);
-    save(); render(); m.close(); toast(`${total} carta${total > 1 ? "s" : ""} adicionada${total > 1 ? "s" : ""}`, "check");
+    save(); render(); if (window.BinderFX) BinderFX.checkComplete(fresh); m.close(); toast(`${total} carta${total > 1 ? "s" : ""} adicionada${total > 1 ? "s" : ""}`, "check");
   };
 }
 
@@ -652,20 +655,20 @@ const foilKind = sub => /RELIC/.test(sub) ? "relic" : /F1® GOLD|BLACK GOLD/.tes
 const TEAM_COL = [[/McLaren/, "#ff8000"], [/Mercedes/, "#00b8a6"], [/Ferrari/, "#e8002d"], [/Red Bull/, "#3671c6"], [/Williams/, "#2fa8d0"], [/Haas/, "#8a8f96"],
   [/Racing Bulls/, "#5a82f0"], [/Aston Martin/, "#1f8a68"], [/Audi/, "#b5372b"], [/Alpine/, "#2293d1"], [/Cadillac/, "#b8913c"], [/Sauber/, "#2fbf4a"]];
 const cardColor = c => { const s = c.team || titleOf(c), m = TEAM_COL.find(([re]) => re.test(s)); return m ? m[1] : GROUP_COLOR(c.sub); };
-function tcardHtml(c, q) {
+function tcardHtml(c, q, i) {
   const fk = foilKind(c.sub);
-  return `<div class="tcard${fk ? " foil foil-" + fk : ""}" style="--ac:${cardColor(c)}" data-k="${esc(c.n)}">
+  return `<div class="tcard${fk ? " foil foil-" + fk : ""}" style="--ac:${cardColor(c)}${i != null ? ";--i:" + i : ""}" data-k="${esc(c.n)}">
     <i class="tc-band"></i><b class="tc-num">#${esc(c.n)}</b>
     <span class="tc-name">${esc(titleOf(c))}</span>
     ${c.name && c.team ? `<span class="tc-team">${esc(c.team.replace(/ Formula 1® Team| F1® Team|®/g, ""))}</span>` : ""}
     <span class="tc-sub">${esc(cleanSub(c.sub))}</span>
     ${fk ? `<i class="tc-foil"></i>` : ""}${q > 1 ? `<b class="pq">×${q}</b>` : ""}</div>`;
 }
-function pocketHtml(c) {
+function pocketHtml(c, i) {
   const q = have.get(c.n), nw = isNew(c.n);
   const cs = viewing && state.cmp ? cmpState(c.n) : "";
   return `<div class="pk${q ? " have" : ""}${nw ? " new" : ""}${cs ? " cmp-" + cs : ""}" data-n="${esc(c.n)}" style="--ac:${GROUP_COLOR(c.sub)}" title="#${esc(c.n)} · ${esc(titleOf(c))}" tabindex="0" role="button" aria-pressed="${q ? "true" : "false"}">
-    ${q ? tcardHtml(c, q) : `<span class="pk-ph"><b>#${esc(c.n)}</b><span>${esc(titleOf(c))}</span></span>`}
+    ${q ? tcardHtml(c, q, i % 9) : `<span class="pk-ph"><b>#${esc(c.n)}</b><span>${esc(titleOf(c))}</span></span>`}
     ${nw ? `<b class="pnew">NOVA</b>` : ""}<i class="pk-sleeve"></i></div>`;
 }
 // bpage = índice (0 = página 1) da página da esquerda; no computador pode ser -1: a página 1 fica sozinha à direita
@@ -713,7 +716,6 @@ function applyView() {
   if (view === "binder") renderBinder();
   if (view === "binder" && window.BinderFX) BinderFX.enter();
 }
-function checkComplete() {}   // as celebrações chegam na Fase 14
 function goPage(p) { const from = bpage; bpage = p; if (window.BinderFX) BinderFX.turn(from, renderBinder); else renderBinder(); lsSet(BPAGE_KEY, String(bpage)); }
 $("vw").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;

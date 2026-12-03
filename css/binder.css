@@ -162,3 +162,15 @@ body.bv #main, body.bv .lst-only { display: none; }
 @keyframes pkRing { to { transform: rotate(360deg); } }
 body:not(.bv) .pk.new::before { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .pk.new::before { animation: none; background: none; } .pk.new { box-shadow: 0 0 0 2px var(--new); } }
+
+/* holográfico: inclinação e brilho que seguem o rato */
+.tcard.foil { transform: perspective(500px) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)); transition: transform var(--dur-2) var(--ease-out); }
+.tc-foil::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.55), transparent 45%); pointer-events: none; }
+.tcard.foil .tc-foil::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: 0; background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); transform: translateX(-150%); animation: sheen 7s ease-in-out infinite; animation-delay: calc(var(--i, 0) * .6s); }
+@keyframes sheen { 0%, 70% { transform: translateX(-150%); } 85%, 100% { transform: translateX(350%); } }
+body:not(.bv) .tc-foil, body:not(.bv) .tc-foil::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .tcard.foil .tc-foil::after { animation: none; } .tcard.foil { transform: none; } }
+
+/* celebrações */
+.fx-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: var(--z-fx); }
+.pg-sweep { position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit; background: linear-gradient(105deg, transparent 40%, rgba(245,197,24,.35) 50%, transparent 60%) 100% 0 / 300% 100% no-repeat; }
