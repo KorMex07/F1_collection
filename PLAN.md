@@ -3,6 +3,8 @@
 > Plano de execução para um modelo executor (Sonnet). Cada fase é uma sessão de trabalho.
 > Seguir as fases **por ordem**, sem saltar, e sem tomar decisões de design que não estejam aqui.
 > Quando algo não estiver previsto, **parar e perguntar ao utilizador**: não inventar.
+>
+> **Intro (landing): substituída em 2026-12-03 por [`PLAN_LANDING.md`](PLAN_LANDING.md)** (semáforo, câmara onboard e meta). As Fases 3, 4 e 5, o §1.1, o §4.3 e as linhas L1–L3 do §6 deste ficheiro ficam como histórico do que foi feito e **não** se seguem. Executar as fases L0–L10 do `PLAN_LANDING.md` antes de continuar na Fase 6.
 
 ---
 
@@ -39,7 +41,7 @@
 - S7. As imagens de `img/` não são modificadas. Fotos da intro: ver §1.1 (foto do Eau Rouge com licença aberta; cartas do utilizador via `tools/intro_cards.py`).
 
 
-### 1.1 Imagens da intro (decisão revista em 2026-12-03)
+### 1.1 Imagens da intro (decisão revista em 2026-12-03) — **substituído:** ver `PLAN_LANDING.md` §1 e §7
 
 O utilizador pediu fotos reais: as cartas da loja da Topps e uma foto real de uma pista (ao nível do chão, não aérea). Resultado:
 - **Foto de fundo:** foto do Eau Rouge (Spa-Francorchamps), do Wikimedia Commons, licença CC BY-SA 2.0, autor United Autosports (`assets/intro/spa-eau-rouge.jpg`, créditos em `assets/intro/CREDITS.md` e no canto da intro). O circuito SVG fica como alternativa se a foto não carregar. Não se encontrou foto limpa de Silverstone ao nível do chão com licença aberta; para trocar, alterar `INTRO_PHOTO` em `js/landing.js`.
@@ -271,7 +273,7 @@ img/               (do utilizador, não mexer)
 - Durante a intro: `#app.inert = true` e `html.intro-on` (sem scroll).
 - Ao sair: transição (§Fase 5), `#intro.remove()`, `#app.inert = false`.
 
-### 4.3 Quando mostrar a intro e como se guarda
+### 4.3 Quando mostrar a intro e como se guarda — **substituído:** ver `PLAN_LANDING.md` fase L8 (intro completa uma vez por sessão, depois só o título)
 
 - **Regra (decidida pelo utilizador):** a intro aparece **em cada carregamento da página**, incluindo ao recarregar e ao abrir pelo atalho do iPhone.
 - **Preferência** em `localStorage["turbo-attax-f1-2026-intro"]`: `always` (por omissão, também quando não há valor) ou `never`.
@@ -343,7 +345,7 @@ P = pequeno (<1 h), M = médio, G = grande.
 
 | ID | Animação | Técnica | Custo | Alternativa com `reduced-motion` ou sem suporte |
 |---|---|---|---|---|
-| L1 | Queda livre da intro (céu, nuvens, cartas, pista) | Um ciclo `requestAnimationFrame`; projeção simples por profundidade; só `transform` e `opacity` em ~26 elementos (17 no telemóvel) | Médio, composição na GPU | Cena final estática e *fade* de 200 ms |
+| L1 | ~~Queda livre da intro~~ — **substituído** pelo `PLAN_LANDING.md` §3 (canvas 2D pseudo-3D + DOM) | Um ciclo `requestAnimationFrame`; projeção simples por profundidade; só `transform` e `opacity` em ~26 elementos (17 no telemóvel) | Médio, composição na GPU | Cena final estática e *fade* de 200 ms |
 | L2 | Revelar o título e o botão | WAAPI (`clip-path` uma vez, `opacity`, `transform`) | Baixo | *Fade* de 150 ms |
 | L3 | Saída da intro para a app | WAAPI `opacity`/`transform` em `#intro`; só `opacity` em `#app` | Baixo | *Fade* de 150 ms |
 | A1 | Virar página em 3D | WAAPI `rotateY` numa "folha" clonada, `backface-visibility`, `perspective: 2200px` | Médio (2 camadas 3D durante 650 ms) | *Crossfade* de 120 ms |
@@ -560,7 +562,7 @@ const ICON_CHECK_URL = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org
 
 ---
 
-### Fase 3 — Landing: estrutura e cena final estática
+### Fase 3 — Landing: estrutura e cena final estática — **feita; substituída pelo `PLAN_LANDING.md`**
 
 **Objetivo:** a intro existe, mostra a cena final (pista de Silverstone, título, "Entrar") sem animação de queda, decide quando aparece e nunca bloqueia.
 
@@ -703,7 +705,7 @@ window.Intro = (() => {
 
 ---
 
-### Fase 4 — Landing: queda livre animada
+### Fase 4 — Landing: queda livre animada — **feita; removida e substituída pelo `PLAN_LANDING.md`**
 
 **Objetivo:** céu com nuvens, depois a queda, cartas a voar e a pista a aproximar-se, e no fim o título. Total de **4,6 s de queda + 1,2 s de título**.
 
@@ -818,7 +820,7 @@ if (p < 1) raf = requestAnimationFrame(frame); else land();
 
 ---
 
-### Fase 5 — Transição para a app e preferências da intro
+### Fase 5 — Transição para a app e preferências da intro — **feita; a saída é refeita em `PLAN_LANDING.md` L8 (varredura axadrezada); `getPref`/`setPref` mantêm-se**
 
 **Objetivo:** sair da intro para a app de forma suave, e criar a API para as definições.
 
@@ -895,7 +897,7 @@ return { exit, play, getPref, setPref };
           <div class="msep"></div>
           <label class="mi chk"><input type="checkbox" id="cfm"><span>Confirmar ao adicionar ou remover</span></label>
           <div class="plbl">Introdução</div>
-          <div class="seg" id="introPref"><button type="button" data-intro="always">Sempre</button><button type="button" data-intro="never">Nunca</button></div>
+          <div class="seg" id="introPref"><button type="button" data-intro="always">Ligada</button><button type="button" data-intro="never">Desligada</button></div>
           <button class="mi" id="introNow" type="button">[icon play]<span>Ver introdução agora</span></button>
         </div>
       </span>
@@ -1795,10 +1797,10 @@ body:not(.bv) .pk.new::before { animation-play-state: paused; }
 ## 11. Decisões do utilizador e perguntas em aberto
 
 **Respondidas (2026-12-03):**
-1. Intro: **sempre que se abre o site** (S2, §4.3), com a opção "Nunca" no menu.
+1. Intro: ~~sempre que se abre o site~~ → **revisto:** intro completa na primeira abertura de cada sessão, depois só o título; "Desligada" no menu (`PLAN_LANDING.md` L8).
 2. Título: "Turbo Attax · F1 2026", com "A minha coleção" por baixo (S1).
 3. iPhone: não é prioritário; testa-se depois do merge (S5).
-4. Fotos: o utilizador sugeriu as imagens das cartas do site da Topps. **Não fazem parte deste plano** (§1.1): ficam as cartas desenhadas e os pontos de entrada.
+4. Fotos: nada da loja da Topps. As cartas da intro são cópias WebP das imagens de `img/`; o fundo do título é a ilustração SVG de Silverstone, com `INTRO_PHOTO` para uma foto própria (`PLAN_LANDING.md`).
 
 5. Opcionais: **O1 (desfazer), O2 (copiar listas) e O6 (atalhos de teclado)**. O3, O4, O5 e O7 ficam de fora (§10).
 
