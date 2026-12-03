@@ -646,11 +646,27 @@ function cmpTag(n, s) {
   const mq = mine.get(n);
   return `<span class="cmpt">${{ both: "Ambos", his: "Só ele", mine: "Só eu", none: "Nenhum" }[s]}${mq > 1 ? ` · eu ×${mq}` : ""}</span>`;
 }
+const FOIL_RE = /CHROME|DIAMOND|100 CLUB|BLACK EDGE|WINNING|SIGNATURE|STRATEGY/;
+const SPECIAL_RE = /GUARDIANS|SUNSHINE|GREATS|LIMITED|BLACK GOLD/;
+const foilKind = sub => /RELIC/.test(sub) ? "relic" : /F1® GOLD|BLACK GOLD/.test(sub) ? "gold" : SPECIAL_RE.test(sub) ? "special" : FOIL_RE.test(sub) ? "chrome" : "";
+const TEAM_COL = [[/McLaren/, "#ff8000"], [/Mercedes/, "#00b8a6"], [/Ferrari/, "#e8002d"], [/Red Bull/, "#3671c6"], [/Williams/, "#2fa8d0"], [/Haas/, "#8a8f96"],
+  [/Racing Bulls/, "#5a82f0"], [/Aston Martin/, "#1f8a68"], [/Audi/, "#b5372b"], [/Alpine/, "#2293d1"], [/Cadillac/, "#b8913c"], [/Sauber/, "#2fbf4a"]];
+const cardColor = c => { const s = c.team || titleOf(c), m = TEAM_COL.find(([re]) => re.test(s)); return m ? m[1] : GROUP_COLOR(c.sub); };
+function tcardHtml(c, q) {
+  const fk = foilKind(c.sub);
+  return `<div class="tcard${fk ? " foil foil-" + fk : ""}" style="--ac:${cardColor(c)}" data-k="${esc(c.n)}">
+    <i class="tc-band"></i><b class="tc-num">#${esc(c.n)}</b>
+    <span class="tc-name">${esc(titleOf(c))}</span>
+    ${c.name && c.team ? `<span class="tc-team">${esc(c.team.replace(/ Formula 1® Team| F1® Team|®/g, ""))}</span>` : ""}
+    <span class="tc-sub">${esc(cleanSub(c.sub))}</span>
+    ${fk ? `<i class="tc-foil"></i>` : ""}${q > 1 ? `<b class="pq">×${q}</b>` : ""}</div>`;
+}
 function pocketHtml(c) {
-  const q = have.get(c.n);
+  const q = have.get(c.n), nw = isNew(c.n);
   const cs = viewing && state.cmp ? cmpState(c.n) : "";
-  return `<div class="pk${q ? " have" : ""}${isNew(c.n) ? " new" : ""}${cs ? " cmp-" + cs : ""}" data-n="${esc(c.n)}" style="--ac:${GROUP_COLOR(c.sub)}" title="${esc(cleanSub(c.sub))}">
-    <span class="pn">#${esc(c.n)}</span><span class="pt">${esc(titleOf(c))}</span><span class="ps">${esc(cleanSub(c.sub))}</span>${q > 1 ? `<b class="pq">×${q}</b>` : ""}${isNew(c.n) ? `<b class="pnew">NOVA</b>` : ""}</div>`;
+  return `<div class="pk${q ? " have" : ""}${nw ? " new" : ""}${cs ? " cmp-" + cs : ""}" data-n="${esc(c.n)}" style="--ac:${GROUP_COLOR(c.sub)}" title="#${esc(c.n)} · ${esc(titleOf(c))}" tabindex="0" role="button" aria-pressed="${q ? "true" : "false"}">
+    ${q ? tcardHtml(c, q) : `<span class="pk-ph"><b>#${esc(c.n)}</b><span>${esc(titleOf(c))}</span></span>`}
+    ${nw ? `<b class="pnew">NOVA</b>` : ""}<i class="pk-sleeve"></i></div>`;
 }
 // bpage = índice (0 = página 1) da página da esquerda; no computador pode ser -1: a página 1 fica sozinha à direita
 function normPage(p, per, P) {
@@ -663,27 +679,32 @@ function renderBinder() {
   const per = perView(), P = BPAGES.length;
   bpage = normPage(bpage, per, P);
   const idxs = []; for (let k = 0; k < per; k++) idxs.push(bpage + k);
-  const pagesHtml = idxs.filter(i => i < P).map(i => {
-    if (i < 0) return `<div class="bp empty"></div>`;
+  const coreAll = CARDS.filter(c => !isExtra(c)), pctCore = Math.round(coreAll.filter(c => have.has(c.n)).length / coreAll.length * 100);
+  const owner = viewing ? viewing.email.split("@")[0] : "A minha coleção";
+  const pages = idxs.filter(i => i < P).map(i => {
+    if (i < 0) return `<div class="bp inner"><img src="${esc(document.querySelector(".logo").getAttribute("src"))}" alt=""><div class="bi-l">Caderneta${viewing ? " de" : ""}</div><div class="bi-n">${esc(owner)}</div><div class="bi-p">${pctCore}<small>%</small></div><div class="bi-s">do set completo</div></div>`;
     const pg = BPAGES[i];
-    const got = pg.cards.filter(c => have.has(c.n)).length;
+    const got = pg.cards.filter(c => have.has(c.n)).length, full = got === pg.cards.length;
     let cells = pg.cards.map(pocketHtml).join("");
     for (let k = pg.cards.length; k < 9; k++) cells += `<div class="pk blank"></div>`;
-    return `<div class="bp"><div class="bph"><span>Página ${i + 1} · ${esc(pg.title)}</span><b class="${got === pg.cards.length ? "done" : ""}">${got}/${pg.cards.length}</b></div><div class="bg">${cells}</div></div>`;
-  }).join("");
+    const ring = full ? icon("trophy") : `<svg class="pring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="trk"/><circle cx="10" cy="10" r="8" class="val" stroke-dasharray="${(50.27 * got / pg.cards.length).toFixed(2)} 50.27"/></svg>`;
+    return `<div class="bp${full ? " full" : ""}"><div class="bph">${ring}<span>Página ${i + 1} · ${esc(pg.title)}</span><b>${got}/${pg.cards.length}</b></div><div class="bg">${cells}</div></div>`;
+  });
+  const rings = `<div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
+  const spread = per === 1 ? rings + pages.join("") : pages.length === 2 ? pages[0] + rings + pages[1] : pages[0] + rings;
   const firstReal = Math.max(bpage, 0), lastReal = Math.min(bpage + per - 1, P - 1);
   let cur = 0; BJUMPS.forEach((j, i) => { if (j.page <= firstReal) cur = i; });
   $("binder").innerHTML = `<div class="bnav">
-      <button class="btn" data-b="prev"${firstReal === 0 ? " disabled" : ""}>${icon("chev-left")} Anterior</button>
+      <button class="ibtn" data-b="prev" aria-label="Página anterior"${firstReal === 0 ? " disabled" : ""}>${icon("chev-left")}</button>
       <span class="info">Página${lastReal > firstReal ? "s" : ""} ${firstReal + 1}${lastReal > firstReal ? "–" + (lastReal + 1) : ""} de ${P}</span>
-      <button class="btn" data-b="next"${lastReal >= P - 1 ? " disabled" : ""}>Seguinte ${icon("chev-right")}</button>
-      ${viewing ? "" : `<button class="btn" id="hist">${icon("history")} Histórico</button>`}
+      <button class="ibtn" data-b="next" aria-label="Página seguinte"${lastReal >= P - 1 ? " disabled" : ""}>${icon("chev-right")}</button>
       <select id="bj" title="Ir para…">${BJUMPS.map((j, i) => `<option value="${j.page}"${i === cur ? " selected" : ""}>${esc(j.label)}</option>`).join("")}</select>
+      ${viewing ? "" : `<button class="ibtn" id="hist" aria-label="Histórico" title="Histórico">${icon("history")}</button>`}
     </div>
-    <div class="binder${per === 1 ? " one" : ""}">${pagesHtml}</div>
-    <p class="hint" style="text-align:center;margin-top:12px">Cartas pela ordem da checklist; cada série especial começa numa página nova. ${viewing ? "Vista só de leitura." : "Toca num bolso para marcar ou desmarcar a carta."}</p>`;
+    <div class="album-stage"><div class="binder${per === 1 ? " one" : ""}">${spread}</div></div>
+    <p class="hint" style="text-align:center;margin-top:14px">Cartas pela ordem da checklist; cada série especial começa numa página nova. ${viewing ? "Vista só de leitura." : "Toca num bolso para marcar ou desmarcar a carta."}</p>`;
   const nn = Object.keys(stamps).filter(isNew).length;
-  if (!viewing) $("binder").insertAdjacentHTML("afterbegin", `<div class="legend"><span><span class="sw"></span> Azul = ainda por pôr na caderneta${nn ? ` · <b>${nn}</b>` : ""}</span>${nn ? `<button class="btn" id="placed">✓ Já as pus na caderneta</button>` : ""}</div>`);
+  if (!viewing) $("binder").insertAdjacentHTML("afterbegin", `<div class="legend"><span><i class="sw"></i> Por pôr na caderneta${nn ? ` · <b>${nn}</b>` : ""}</span>${nn ? `<button class="btn" id="placed">${icon("check")} Já as pus na caderneta</button>` : ""}</div>`);
 }
 function applyView() {
   document.body.classList.toggle("bv", view === "binder");
@@ -927,6 +948,7 @@ $("main").addEventListener("click", e => {
 }, true);
 $("binder").addEventListener("click", e => { if (viewing && e.target.closest(".pk")) e.stopImmediatePropagation(); }, true);
 $("main").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("c")) { e.preventDefault(); e.target.click(); } });
+$("binder").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("pk")) { e.preventDefault(); e.target.click(); } });
 async function openFriends() {
   if (!sb || !session) { toast("Inicia sessão (botão no topo) para usar os amigos"); return; }
   const m = modal(`<h2>Amigos</h2><p class="hint">A carregar…</p>`);
