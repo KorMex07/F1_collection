@@ -44,7 +44,7 @@ window.Intro = (() => {
   let state = "idle";   // idle | playing | frozen (?introT) | title | exiting | done
   let t0 = 0, pausedMs = 0, hiddenAt = 0, raf = 0, mobile = false, rng = Math.random, perf = null, cost = [], lastNow = 0;
   const $ = s => el.querySelector(s);
-  let roadEl, ctx, W = 0, H = 0, K = 1, HZ0 = 0, dpr = 1, DRAW = 70, N_LINES = 12, skyGrad, treePath, treeData = [], lineAng = [], roadFreed = false;
+  let cards = [], cardsEl, roadEl, ctx, W = 0, H = 0, K = 1, HZ0 = 0, dpr = 1, DRAW = 70, N_LINES = 12, skyGrad, treePath, treeData = [], lineAng = [], roadFreed = false;
   let sceneEl, titleEl, kickerEl, h1El, subEl, enterEl, veilEl, lightsEl, ambEl, pods = [], glows = [];
 
   function cleanUrl() {   // limpa ?intro= e #app; os parâmetros de depuração (introT, introSeed, introPerf) ficam
@@ -141,7 +141,74 @@ window.Intro = (() => {
     setS(roadEl, "opacity", lin(t, TL.ROAD_IN[0], TL.ROAD_IN[1]).toFixed(3));
     drawRoad(t);
   }
-  function renderCards(t) {}
+  // ---------- cartas a passar ----------
+  // cor da carta desenhada: a da equipa; sem equipa, a da série
+  const TEAM_COL = [[/McLaren/, "#ff8000"], [/Mercedes/, "#00d2be"], [/Ferrari/, "#e8002d"], [/Red Bull Racing/, "#3671c6"],
+    [/Williams/, "#37bedd"], [/Haas/, "#b6babd"], [/Racing Bulls/, "#6692ff"], [/Aston Martin/, "#229971"],
+    [/Audi/, "#c8ccd4"], [/Alpine/, "#2293d1"], [/Cadillac/, "#caa24d"]];
+  const cardColor = c => { const m = TEAM_COL.find(([re]) => re.test(c.team || "")); return m ? m[1] : GROUP_COLOR(c.sub); };
+  function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function pickCards(k, r) {   // equipas e séries variadas: 1 por equipa, depois até 2 e 3
+    const pool = shuffle(CARDS.filter(c => c.name && c.team), r), out = [], teams = {}, subs = {};
+    for (const limit of [1, 2, 3]) {
+      for (const c of pool) {
+        if (out.length >= k) return out;
+        if (out.includes(c) || (teams[c.team] || 0) >= limit || (subs[c.sub] || 0) >= 2) continue;
+        out.push(c); teams[c.team] = (teams[c.team] || 0) + 1; subs[c.sub] = (subs[c.sub] || 0) + 1;
+      }
+    }
+    return out;
+  }
+  // A carta desenhada é sempre criada; a imagem fica por cima e, se falhar, é removida e vê-se a desenhada.
+  function cardEl(c, src) {
+    const d = document.createElement("div");
+    d.className = "ix-card";
+    d.innerHTML = `<div class="f" style="--ac:${cardColor(c)}"><i class="band"></i><b class="n">#${esc(c.n)}</b><span class="nm">${esc(titleOf(c))}</span><span class="sb">${esc(cleanSub(c.sub))}</span></div>`;
+    d.__src = src;
+    if (src) {
+      const im = new Image();
+      im.alt = ""; im.decoding = "async";
+      im.addEventListener("load", () => im.classList.add("on"));
+      im.addEventListener("error", () => im.remove());
+      d.firstChild.appendChild(im);
+      d.__im = im;
+    }
+    return d;
+  }
+  const CW = 700;   // largura da carta no mundo
+  function buildCards() {
+    const n = mobile ? 6 : 8, imgs = shuffle(INTRO_CARD_IMAGES, rng).slice(0, n), picks = pickCards(n, rng), s0 = rng() < .5 ? -1 : 1;
+    const frag = document.createDocumentFragment();
+    cards = [];
+    for (let i = 0; i < n; i++) {
+      const node = cardEl(picks[i % picks.length], imgs.length ? imgs[i % imgs.length] : "");
+      const side = (i % 2 ? 1 : -1) * s0, ti = TL.CARDS[0] + i * (TL.CARDS[1] - TL.CARDS[0]) / (n - 1);
+      node.style.zIndex = n - i;
+      cards.push({ el: node, side, wx: side * ROAD_HALF * (mobile ? 1.25 : 1.6), Z: position(ti) });
+      frag.appendChild(node);
+    }
+    cardsEl.appendChild(frag);
+  }
+  function loadCardImgs(from, to) {   // dá src às imagens [from, to): só se pedem quando fazem falta
+    const ps = [];
+    for (let i = from; i < Math.min(to, cards.length); i++) {
+      const im = cards[i].el.__im;
+      if (im && !im.src) { im.src = cards[i].el.__src; ps.push(im.decode ? im.decode().catch(() => {}) : Promise.resolve()); }
+    }
+    return Promise.all(ps);
+  }
+  function renderCards(t) {
+    if (!cards.length) return;
+    if (t >= TL.SWAP) { setS(cardsEl, "display", "none"); return; }
+    const pos = position(t), curv = CURVE * Math.sin(pos / 12000), far = DRAW * SEG;
+    for (const c of cards) {
+      const zr = c.Z - pos;
+      if (zr < NEAR * 3 || zr > far) { setS(c.el, "opacity", "0"); continue; }
+      const s = CAM_DEPTH / zr, x = W / 2 + s * (c.wx + curv * zr * zr / 2) * K, y = HZ0 + s * (CAM_H - 300) * K, k = s * CW * K / 200;
+      setS(c.el, "opacity", lin(zr, far, far * .8).toFixed(3));
+      setS(c.el, "transform", `translate3d(${(x - 100).toFixed(1)}px,${(y - 279).toFixed(1)}px,0) scale(${k.toFixed(4)}) rotate(${(-3 * c.side)}deg)`);
+    }
+  }
   function renderHud(t) {}
   function renderFinish(t) {}
   function renderScene(t) {
@@ -183,6 +250,7 @@ window.Intro = (() => {
   function freeHeavy() {   // liberta o que só serve durante a animação
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("resize", resize);
+    if (cardsEl) { cardsEl.textContent = ""; cards = []; }
     if (ctx && !roadFreed) { roadFreed = true; roadEl.style.display = "none"; roadEl.width = 0; roadEl.height = 0; }
   }
   function focusEnter() { if (state === "title") enterEl.focus({ preventScroll: true }); }
@@ -251,7 +319,7 @@ window.Intro = (() => {
     if (app) app.inert = true;
     sceneEl = $("#ixScene"); titleEl = $(".ix-title"); kickerEl = $(".ix-kicker"); h1El = $("h1"); subEl = $(".ix-sub");
     enterEl = $("#ixEnter"); veilEl = $(".ix-veil");
-    roadEl = $("#ixRoad"); lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
+    roadEl = $("#ixRoad"); cardsEl = $("#ixCards"); lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
 
     enterEl.addEventListener("click", () => exit("enter"));
     $("#ixSkip").addEventListener("click", () => exit("skip"));
@@ -269,11 +337,12 @@ window.Intro = (() => {
     el.classList.toggle("ix-m", mobile);
     try {
       initRoad();
+      if (!RM.matches) buildCards();
       if (qs.has("introT")) {   // depuração: congela a intro nesse instante e não arranca a animação
         const T = clamp(Number(qs.get("introT")) || 0, 0, TL.END);
         state = T >= TL.END ? "title" : "frozen";
         render(T);
-        window.__introReady = Promise.resolve();
+        window.__introReady = Promise.race([loadCardImgs(0, 99), new Promise(r => setTimeout(r, 1500))]).then(() => render(T));
         if (state === "title") focusEnter();
         return;
       }
@@ -281,6 +350,8 @@ window.Intro = (() => {
       if (qs.has("introPerf")) { perf = window.__introFrames = []; cost = window.__introCost = []; }
       state = "playing";
       render(0);
+      loadCardImgs(0, 3);                          // as 3 primeiras têm 1,6 s de semáforo para carregar
+      setTimeout(() => loadCardImgs(3, 99), 1000); // as restantes só quando já faz falta
       document.addEventListener("visibilitychange", onVisibility);
       raf = requestAnimationFrame(tick);
     } catch (e) { staticTitle(); }
