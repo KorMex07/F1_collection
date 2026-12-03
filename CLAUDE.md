@@ -6,16 +6,23 @@ sem framework nem build, publicado em GitHub Pages (repositório KorMex07/F1_col
 Responder sempre em português de Portugal.
 
 ## Estrutura
-- checklist_turbo_attax_f1_2026.html: HTML, CSS e JS todos no mesmo ficheiro.
-  As 423 cartas estão incorporadas como JSON dentro do script. Não renomear
-  (não existe index.html; o site abre pelo nome completo do ficheiro).
-- img/: imagens das séries (<slug-da-série>.jpg/png/webp), mostradas como
-  miniaturas na Lista.
+- checklist_turbo_attax_f1_2026.html: só o HTML (marcação). Não renomear (não
+  existe index.html; o site abre pelo nome completo do ficheiro). Todos os
+  ficheiros locais levam `?v=<versão>` para evitar cache antiga: ao alterar
+  CSS ou JS, mudar o `?v=` em todo o HTML.
+- css/: app.css (base, tokens, lista, janelas, amigos), binder.css (caderneta,
+  capa, viragem 3D, cartas), landing.css (ecrã de entrada).
+- js/: cards.js (as 423 cartas em JSON), icons.js (ícones SVG de linha),
+  app.js (lógica e sincronização), binder-fx.js (animações da caderneta: só
+  anima, nunca altera dados), landing.js (ecrã de entrada estático).
+- assets/: logo e foto do ecrã de entrada. img/: imagens das séries.
 - apple-touch-icon.png e icon.png: ícones do atalho no ecrã inicial do iPhone.
+- tools/: verificações (check_syntax.py, check_frozen.py, check_http.py) e
+  scripts de teste com o Chrome. Não fazem parte do site.
 - sql/: amigos.sql, trocas.sql, caderneta.sql, alterações à base de dados.
   Corro-os à mão no SQL Editor do Supabase, por esta ordem. Nunca assumir
   que já foram corridos: se uma funcionalidade precisar de SQL novo, escrever
-  um .sql novo em sql/ e avisar-me.
+  um .sql novo em sql/ e avisar-me. A pasta não vai para o git.
 
 ## Regras da coleção
 - Cada carta tem id (1–353, GU 1–11, SUN 1–11, GG 1–8, LE 1–18, BG 1–2,
@@ -32,6 +39,12 @@ Responder sempre em português de Portugal.
 
 ## Funcionalidades
 - Lista por séries com filtros, pesquisa e quantidades; vista Caderneta.
+- Caderneta em 3D: capa que abre (1.ª vez por sessão), página a virar, carta
+  que entra no bolso, brilho holográfico nas cartas especiais, celebrações ao
+  completar página/série/set. Tudo respeita prefers-reduced-motion.
+- Atalhos: `/` pesquisa, `L` lista, `C` caderneta. Aviso com "Desfazer" ao
+  mudar quantidades sem confirmação. "Copiar faltas/repetidas" no menu "Mais".
+- Ecrã de entrada estático (foto + "Entrar"), desligável no menu "Mais".
 - Leitura de cartas pela câmara com OCR (Tesseract.js), sempre com
   confirmação antes de adicionar. Adicionar por números em massa.
 - Pop-ups de confirmação ao adicionar/remover (com opção para desligar).
@@ -54,9 +67,11 @@ Responder sempre em português de Portugal.
   base de dados.
 
 ## Como trabalhar
-- Antes de alterar, ler o código à volta. Manter tudo em
-  checklist_turbo_attax_f1_2026.html.
+- Antes de alterar, ler o código à volta e reutilizar os tokens CSS (--s-*,
+  --surface-*, --text-*, --dur-*) e os ícones de icons.js.
 - Mudanças pequenas e focadas. Não reescrever o ficheiro todo.
+- Antes de dar uma tarefa por concluída, correr `python3 -I tools/check_syntax.py`,
+  `check_frozen.py` e `check_http.py`.
 - Testar abrindo o checklist_turbo_attax_f1_2026.html no browser (telemóvel
   e computador): a página tem de funcionar também só com a cache local, sem rede.
 - Publicar: git add, git commit, git push (o GitHub Pages atualiza sozinho).

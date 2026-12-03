@@ -1,0 +1,15 @@
+/* ===== Landing: ecrã de entrada (foto + título + "Entrar") ===== */
+#intro { overflow: hidden; color: #fff; font-family: var(--font); height: 100vh; height: 100dvh;
+  background: radial-gradient(75% 62% at 50% 50%, rgba(0,0,0,.6), rgba(0,0,0,0) 70%), linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 40%, rgba(0,0,0,.45)),
+    #07070a url("../assets/intro/18a1329455b3052bd2fba74fe6747050_t.jpeg") 35% 50% / cover no-repeat; }
+.ix-title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+.ix-kicker { margin: 0; font-size: var(--fs-xs); letter-spacing: .22em; text-transform: uppercase; color: #ffb3ad; font-weight: 700; }
+#intro h1 { margin: 6px 0 0; font: 900 italic clamp(44px, 11vw, 120px)/.92 var(--font); text-transform: uppercase; letter-spacing: -0.02em; text-shadow: 0 6px 30px rgba(0,0,0,.55); }
+#intro h1 span { display: block; }
+#intro h1 .r { color: var(--accent); -webkit-text-stroke: 1px rgba(255,255,255,.25); }
+.ix-sub { margin: 10px 0 26px; font-size: var(--fs-lg); opacity: .9; }
+.ix-enter { justify-self: center; display: inline-flex; gap: 10px; align-items: center; height: 56px; padding: 0 30px; border: 0; border-radius: var(--r-pill); background: var(--accent); color: #fff; font: 700 17px var(--font); box-shadow: 0 10px 30px rgba(225,6,0,.5); cursor: pointer; }
+.ix-enter:hover { background: var(--accent-hi); }
+.ix-enter:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* foco programático no título da app depois de entrar: não é um controlo, sem anel */
+#ttl:focus { outline: none; }
