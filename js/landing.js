@@ -4,7 +4,7 @@ window.Intro = (() => {
   const root = document.documentElement, el = document.getElementById("intro");
   const RM = matchMedia("(prefers-reduced-motion: reduce)");
   // Foto de fundo do título (vazio = ilustração SVG de Silverstone). Para pôr uma foto própria: ver assets/intro/CREDITS.md
-  const INTRO_PHOTO = "", INTRO_PHOTO_POS = "50% 50%";
+  const INTRO_PHOTO = "", INTRO_PHOTO_POS = "50% 50%", INTRO_PHOTO_CREDIT = "", INTRO_PHOTO_LINK = "";
   // A lista de cartas é escrita por tools/intro_cards.py a partir de img/ (cópias WebP em assets/intro/cards/).
   // intro-cards:begin
   const INTRO_CARD_IMAGES = ["assets/intro/cards/10-years-of-f2-most-successful.webp", "assets/intro/cards/100-club-legend.webp", "assets/intro/cards/100-club.webp", "assets/intro/cards/2025-f1-sprint-superstars.webp", "assets/intro/cards/2026-f1-car.webp", "assets/intro/cards/2026-f1-dynamic-duos.webp", "assets/intro/cards/2026-f1-hero.webp", "assets/intro/cards/2026-f1-team-principals.webp", "assets/intro/cards/black-edge.webp", "assets/intro/cards/black-gold-limited-edition.webp", "assets/intro/cards/champions.webp", "assets/intro/cards/diamond-infinity.webp", "assets/intro/cards/drivercore.webp", "assets/intro/cards/epic-moments.webp", "assets/intro/cards/f1-gold.webp", "assets/intro/cards/f1-team-logos.webp", "assets/intro/cards/f1-turbo-attax-legacy.webp", "assets/intro/cards/f2-one-to-watch.webp", "assets/intro/cards/greats-of-the-grid.webp", "assets/intro/cards/guardians-of-the-grid.webp", "assets/intro/cards/la-monumental.webp", "assets/intro/cards/legends-of-the-grid.webp", "assets/intro/cards/lightning-lids.webp", "assets/intro/cards/limited-editions.webp", "assets/intro/cards/manufactured-relics.webp", "assets/intro/cards/night-shift.webp", "assets/intro/cards/power-in-numbers.webp", "assets/intro/cards/raceday-relics.webp", "assets/intro/cards/signature-style.webp", "assets/intro/cards/speed-silhouettes.webp", "assets/intro/cards/strategy-card.webp", "assets/intro/cards/sunshine-state.webp", "assets/intro/cards/technical-drawing.webp", "assets/intro/cards/the-winning-formula.webp", "assets/intro/cards/turbo-chrome.webp"];
@@ -37,6 +37,7 @@ window.Intro = (() => {
     if (t <= TL.RAMP[1]) { const u = (t - TL.RAMP[0]) / D; return VMAX * D * (u * u - u * u * u / 3); }
     return VMAX * D * (2 / 3) + VMAX * (t - TL.RAMP[1]);
   }
+  const I_FIN = Math.floor(position(TL.FINISH) / SEG);   // segmento da linha de meta
   const speedAt = t => { const u = lin(t, TL.RAMP[0], TL.RAMP[1]); return VMAX * (2 * u - u * u); };
   // escreve no estilo só quando o valor muda (evita trabalho repetido por frame)
   const setS = (e, prop, v) => { const c = e.__s || (e.__s = {}); if (c[prop] !== v) { c[prop] = v; e.style[prop] = v; } };
@@ -44,7 +45,7 @@ window.Intro = (() => {
   let state = "idle";   // idle | playing | frozen (?introT) | title | exiting | done
   let t0 = 0, pausedMs = 0, hiddenAt = 0, raf = 0, mobile = false, rng = Math.random, perf = null, cost = [], lastNow = 0;
   const $ = s => el.querySelector(s);
-  let hudEl, spdEl, gearEl, ledEls = [], cards = [], cardsEl, roadEl, ctx, W = 0, H = 0, K = 1, HZ0 = 0, dpr = 1, DRAW = 70, N_LINES = 12, skyGrad, treePath, treeData = [], lineAng = [], roadFreed = false;
+  let flashEl, flagEl, photoEl, creditEl, photoReady = false, hudEl, spdEl, gearEl, ledEls = [], cards = [], cardsEl, roadEl, ctx, W = 0, H = 0, K = 1, HZ0 = 0, dpr = 1, DRAW = 70, N_LINES = 12, skyGrad, treePath, treeData = [], lineAng = [], roadFreed = false;
   let sceneEl, titleEl, kickerEl, h1El, subEl, enterEl, veilEl, lightsEl, ambEl, pods = [], glows = [];
 
   function cleanUrl() {   // limpa ?intro= e #app; os parâmetros de depuração (introT, introSeed, introPerf) ficam
@@ -94,6 +95,33 @@ window.Intro = (() => {
   function quad(c, ax, ay, bx, by, cx, cy, dx, dy, col) {
     c.fillStyle = col; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(cx, cy); c.lineTo(dx, dy); c.closePath(); c.fill();
   }
+  // faixa axadrezada da meta (10 colunas x 2 filas) e pórtico com a viga axadrezada
+  function wxy(wx, wy, zr, CX, HZ, curv) { const s = CAM_DEPTH / zr; return [CX + s * (wx + curv * zr * zr / 2) * K, HZ + s * (CAM_H - wy) * K]; }
+  function drawFinishStrip(c, pos, z0, CX, HZ, curv) {
+    for (let r = 0; r < 2; r++) {
+      const za = z0 + r * SEG / 2, zb = za + SEG / 2;
+      for (let k = 0; k < 10; k++) {
+        const xa = -ROAD_HALF + k * ROAD_HALF / 5, xb = xa + ROAD_HALF / 5;
+        const A = wxy(xa, 0, za, CX, HZ, curv), B = wxy(xb, 0, za, CX, HZ, curv), C = wxy(xb, 0, zb, CX, HZ, curv), D = wxy(xa, 0, zb, CX, HZ, curv);
+        quad(c, A[0], A[1], B[0], B[1], C[0], C[1], D[0], D[1], (k + r) % 2 ? "#16161a" : "#f4f4f6");
+      }
+    }
+  }
+  function drawGantry(c, zr, CX, HZ, curv) {
+    const xl = -ROAD_HALF * 1.25, xr = ROAD_HALF * 1.25, pw = 40;
+    const P = (wx, wy) => wxy(wx, wy, zr, CX, HZ, curv);
+    let a = P(xl - pw, 0), b = P(xl + pw, 0), d = P(xl - pw, 1900), e = P(xl + pw, 1900);
+    quad(c, a[0], a[1], b[0], b[1], e[0], e[1], d[0], d[1], "#121216");
+    a = P(xr - pw, 0); b = P(xr + pw, 0); d = P(xr - pw, 1900); e = P(xr + pw, 1900);
+    quad(c, a[0], a[1], b[0], b[1], e[0], e[1], d[0], d[1], "#121216");
+    a = P(xl, 1600); b = P(xr, 1600); d = P(xr, 1900); e = P(xl, 1900);
+    quad(c, a[0], a[1], b[0], b[1], d[0], d[1], e[0], e[1], "#121216");
+    const span = xr - xl, sq = span / 12;
+    for (let k = 0; k < 12; k++) {
+      const x0 = xl + k * sq, A = P(x0, 1680), B = P(x0 + sq, 1680), C = P(x0 + sq, 1820), D = P(x0, 1820);
+      quad(c, A[0], A[1], B[0], B[1], C[0], C[1], D[0], D[1], k % 2 ? "#16161a" : "#f4f4f6");
+    }
+  }
   function drawRoad(t) {
     const pos = position(t), sf = speedAt(t) / VMAX;
     const CX = W / 2 + 1.6 * sf * Math.sin(t * 71.3) * Math.cos(t * 43.1), HZ = HZ0 + 1.2 * sf * Math.sin(t * 57.7);
@@ -118,12 +146,15 @@ window.Intro = (() => {
       quad(c, x1 - w1 - r1, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 - r2, y2, rc);
       quad(c, x1 + w1, y1, x1 + w1 + r1, y1, x2 + w2 + r2, y2, x2 + w2, y2, rc);
       quad(c, x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, ASPH[(i >> 2) & 1]);
-      if (i % 4 < 2) {
+      if (i === I_FIN && i * SEG - pos > NEAR) drawFinishStrip(c, pos, i * SEG - pos, CX, HZ, curv);
+      if (i % 4 < 2 && i !== I_FIN) {
         const o1 = s1 * ROAD_HALF / 3 * K, o2 = s2 * ROAD_HALF / 3 * K, l1 = s1 * ROAD_HALF / 80 * K, l2 = s2 * ROAD_HALF / 80 * K;
         quad(c, x1 - o1 - l1, y1, x1 - o1 + l1, y1, x2 - o2 + l2, y2, x2 - o2 - l2, y2, "rgba(217,217,222,.8)");
         quad(c, x1 + o1 - l1, y1, x1 + o1 + l1, y1, x2 + o2 + l2, y2, x2 + o2 - l2, y2, "rgba(217,217,222,.8)");
       }
     }
+    // pórtico da meta: fica acima do horizonte e da estrada, por isso desenha-se depois dos segmentos
+    if (I_FIN * SEG - pos > NEAR) drawGantry(c, I_FIN * SEG - pos, CX, HZ, curv);
     // linhas de velocidade a sair do ponto de fuga
     if (sf > .02) {
       c.lineWidth = mobile ? 1.2 : 1.5; c.lineCap = "round";
@@ -233,11 +264,21 @@ window.Intro = (() => {
       hudLeds = leds;
     }
   }
-  function renderFinish(t) {}
+  function renderFinish(t) {
+    // um só clarão de ecrã inteiro, suave e curto (pico 0,45 em 3,86 s)
+    const f = t < TL.FLASH[0] || t >= TL.FLASH[2] ? 0 : (t < TL.FLASH[1] ? .45 * lin(t, TL.FLASH[0], TL.FLASH[1]) : .45 * (1 - lin(t, TL.FLASH[1], TL.FLASH[2])));
+    setS(flashEl, "opacity", f.toFixed(3));
+    const on = t >= TL.FLAG[0] && t < TL.FLAG[1];
+    setS(flagEl, "display", on ? "block" : "none");
+    if (on) setS(flagEl, "transform", `translate3d(${(-240 + 360 * eInOut3(lin(t, TL.FLAG[0], TL.FLAG[1]))).toFixed(2)}vw,0,0) skewX(-14deg)`);
+  }
   function renderScene(t) {
-    if (t < TL.SWAP) { setS(sceneEl, "opacity", "0"); return; }
-    setS(sceneEl, "opacity", "1");
-    setS(sceneEl, "transform", `scale(${(1.08 - .08 * eOut3(lin(t, TL.SCENE[0], TL.SCENE[1]))).toFixed(4)})`);
+    const target = photoReady ? photoEl : sceneEl, other = photoReady ? sceneEl : photoEl;
+    setS(other, "opacity", "0");
+    if (t < TL.SWAP) { setS(target, "opacity", "0"); return; }
+    setS(target, "opacity", "1");
+    setS(target, "transform", `scale(${(1.08 - .08 * eOut3(lin(t, TL.SCENE[0], TL.SCENE[1]))).toFixed(4)})`);
+    if (photoReady && INTRO_PHOTO_CREDIT) { if (creditEl.hidden && t >= TL.KICKER[0]) creditEl.hidden = false; }
   }
   function renderTitle(t) {
     setS(veilEl, "opacity", lin(t, TL.VEIL[0], TL.VEIL[1]).toFixed(3));
@@ -334,6 +375,18 @@ window.Intro = (() => {
     setTimeout(cleanup, 1000);   // rede de segurança (por exemplo, separador em segundo plano)
   }
 
+  // foto opcional de fundo do título: só se usa se já estiver descodificada quando a cena aparece
+  function loadPhoto() {
+    if (!INTRO_PHOTO) return;
+    const im = new Image();
+    im.src = INTRO_PHOTO;
+    (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => {
+      photoEl.style.backgroundImage = `url("${INTRO_PHOTO}")`; photoEl.style.backgroundPosition = INTRO_PHOTO_POS;
+      photoReady = true;
+      if (INTRO_PHOTO_CREDIT) { creditEl.textContent = INTRO_PHOTO_CREDIT; if (INTRO_PHOTO_LINK) creditEl.href = INTRO_PHOTO_LINK; }
+      if (state === "title" || state === "frozen") render(curT);
+    }).catch(() => {});
+  }
   function start() {
     cleanUrl();
     if (!root.classList.contains("intro-on") || !el) { if (el) el.remove(); return; }
@@ -342,7 +395,7 @@ window.Intro = (() => {
     if (app) app.inert = true;
     sceneEl = $("#ixScene"); titleEl = $(".ix-title"); kickerEl = $(".ix-kicker"); h1El = $("h1"); subEl = $(".ix-sub");
     enterEl = $("#ixEnter"); veilEl = $(".ix-veil");
-    hudEl = $("#ixHud"); spdEl = $("#ixSpd"); gearEl = $("#ixGear"); ledEls = [...el.querySelectorAll("#ixRpm i")]; roadEl = $("#ixRoad"); cardsEl = $("#ixCards"); lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
+    flashEl = $(".ix-flash"); flagEl = $(".ix-flag"); photoEl = $("#ixPhoto"); creditEl = $("#ixCredit"); hudEl = $("#ixHud"); spdEl = $("#ixSpd"); gearEl = $("#ixGear"); ledEls = [...el.querySelectorAll("#ixRpm i")]; roadEl = $("#ixRoad"); cardsEl = $("#ixCards"); lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
 
     enterEl.addEventListener("click", () => exit("enter"));
     $("#ixSkip").addEventListener("click", () => exit("skip"));
@@ -360,6 +413,7 @@ window.Intro = (() => {
     el.classList.toggle("ix-m", mobile);
     try {
       initRoad();
+      loadPhoto();
       if (!RM.matches) buildCards();
       if (qs.has("introT")) {   // depuração: congela a intro nesse instante e não arranca a animação
         const T = clamp(Number(qs.get("introT")) || 0, 0, TL.END);

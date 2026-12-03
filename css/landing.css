@@ -84,3 +84,7 @@ html.intro-static #intro { background: #07070a; }
 .ix-spd b { font: 800 30px/1 var(--font); min-width: 3ch; text-align: right; }
 .ix-spd small { font: 600 12px var(--font); opacity: .7; letter-spacing: .06em; }
 #intro.ix-m .ix-gear, #intro.ix-m .ix-spd b { font-size: 24px; }
+
+/* ===== Meta: bandeira axadrezada ===== */
+.ix-flag { display: none; left: 0; top: -20vh; width: 220vw; height: 140vh; background: repeating-conic-gradient(#f4f4f6 0 25%, #16161a 0 50%) 0 0 / 64px 64px; box-shadow: 0 0 60px rgba(0,0,0,.5); will-change: transform; }
+#intro.ix-m .ix-flag { background-size: 48px 48px; }
