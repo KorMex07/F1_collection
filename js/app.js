@@ -476,7 +476,7 @@ function changeQty(n, next) {
   next = Math.max(0, Math.min(99, next));
   const cur = have.get(n);
   if (next === cur) return;
-  const apply = () => { have.set(n, next); save(); render(); };
+  const apply = () => { have.set(n, next); save(); render(); if (window.BinderFX) BinderFX.qty(n, cur || 0, next); };
   if (!confirmOn) { apply(); return; }
   const c = BYID[compact(n)];
   const what = `<b>#${esc(c.n)} · ${esc(titleOf(c))}</b><br><span class="hint">${esc(cleanSub(c.sub))}</span>`;
@@ -612,7 +612,7 @@ function markPlaced() {
   const k = ids.length;
   askBox("Já estão na caderneta?", `${k} carta${k > 1 ? "s" : ""} azul${k > 1 ? "is passam" : " passa"} à cor normal. Faz isto só depois de ${k > 1 ? "as" : "a"} pores na caderneta física.`, "Sim, já estão", true, () => {
     suppressStamp = true; ids.forEach(n => { placed[n] = Date.now(); markDirty(n); }); suppressStamp = false;
-    saveStamps(); renderBinder(); toast(`${k} carta${k > 1 ? "s marcadas" : " marcada"} como já na caderneta`);
+    saveStamps(); renderBinder(); if (window.BinderFX) BinderFX.placed(ids); toast(`${k} carta${k > 1 ? "s marcadas" : " marcada"} como já na caderneta`);
   });
 }
 function openHistory() {
@@ -711,7 +711,9 @@ function applyView() {
   $("vw").dataset.on = view;
   document.querySelectorAll("#vw button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
   if (view === "binder") renderBinder();
+  if (view === "binder" && window.BinderFX) BinderFX.enter();
 }
+function checkComplete() {}   // as celebrações chegam na Fase 14
 function goPage(p) { const from = bpage; bpage = p; if (window.BinderFX) BinderFX.turn(from, renderBinder); else renderBinder(); lsSet(BPAGE_KEY, String(bpage)); }
 $("vw").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;

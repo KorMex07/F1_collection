@@ -65,5 +65,66 @@ window.BinderFX = (() => {
       cur.push(a); a.onfinish = a.oncancel = () => { nw.remove(); old.remove(); };
     }
   }
-  return { turn };
+  // ---- A2: capa que abre (só na primeira vez que se abre a caderneta numa sessão) ----
+  const COVER_KEY = "turbo-attax-f1-2026-cover";
+  function enter() {
+    if (viewing || document.documentElement.classList.contains("intro-on")) return;
+    const binder = document.querySelector("#binder .binder"); if (!binder) return;
+    let seen = false; try { seen = !!sessionStorage.getItem(COVER_KEY); } catch (e) {}
+    if (seen) return;
+    try { sessionStorage.setItem(COVER_KEY, "1"); } catch (e) {}
+    if (RM.matches || !binder.animate) return;
+    const logo = document.querySelector(".logo"), src = logo ? logo.getAttribute("src") : "assets/logo.webp";
+    const cover = document.createElement("div");
+    cover.className = "album-cover"; cover.setAttribute("role", "button"); cover.setAttribute("aria-label", "Abrir caderneta");
+    cover.innerHTML = `<div class="ac-in"><img src="${src}" alt=""><b>Turbo Attax · F1 2026</b><span>A minha caderneta</span></div>`;
+    binder.append(cover);
+    const pks = [...binder.querySelectorAll(".pk")];
+    pks.forEach((pk, i) => cur.push(pk.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 450 + Math.floor(i / 3) * 40, easing: "ease-out", fill: "backwards" })));
+    const a = cover.animate([{ transform: "rotateY(0)", opacity: 1 }, { transform: "rotateY(-120deg)", opacity: 1, offset: .7 }, { transform: "rotateY(-160deg)", opacity: 0 }], { duration: 900, delay: 250, easing: "cubic-bezier(.6,.05,.25,1)", fill: "both" });
+    let done = false;
+    const finish = () => { if (done) return; done = true; document.removeEventListener("keydown", onKey); try { a.cancel(); } catch (e) {} cover.remove(); };
+    const onKey = e => { if (e.key === "Escape") finish(); };
+    a.onfinish = finish; cover.addEventListener("click", finish); document.addEventListener("keydown", onKey);
+  }
+  // ---- A3: a carta entra ou sai do bolso ----
+  function qty(n, from, to) {
+    if (viewing || RM.matches || from === to) return;
+    const q = CSS.escape(String(n));
+    if (view === "binder") {
+      const pk = document.querySelector(`#binder .pk[data-n="${q}"]`);
+      if (pk) {
+        if (from === 0 && to > 0) {
+          const tc = pk.querySelector(".tcard");
+          if (tc) tc.animate([{ transform: "translateY(-60%) rotate(-4deg) scale(1.04)", opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "translateY(3%) rotate(0) scale(1)", offset: .8 }, { transform: "none", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)" });
+          const g = document.createElement("i"); g.className = "pk-gleam"; pk.append(g);
+          g.animate([{ transform: "translateX(-120%)" }, { transform: "translateX(120%)" }], { duration: 420, delay: 300, easing: "ease-in-out", fill: "backwards" }).onfinish = () => g.remove();
+        } else if (from > 0 && to === 0) {
+          const c = BYID[compact(String(n))];
+          if (c) {
+            const ghost = document.createElement("div"); ghost.innerHTML = tcardHtml(c, 0); const gt = ghost.firstElementChild; pk.append(gt);
+            gt.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-65%) rotate(3deg)", opacity: 0 }], { duration: 260, easing: "cubic-bezier(.4,0,1,1)" }).onfinish = () => gt.remove();
+          }
+        } else {
+          const pq = pk.querySelector(".pq");
+          if (pq) pq.animate([{ transform: "scale(1.6)" }, { transform: "scale(1)" }], { duration: 300, easing: "cubic-bezier(.34,1.56,.64,1)" });
+        }
+      }
+    } else {
+      const c = document.querySelector(`#main .c[data-n="${q}"]`);
+      if (c) c.animate([{ transform: "scale(.96)" }, { transform: "scale(1.03)", offset: .6 }, { transform: "none" }], { duration: 260 });
+    }
+    if (from === 0 && to > 0 && typeof checkComplete === "function") checkComplete([n]);
+  }
+  // ---- A6: "Já as pus": as cartas saltam em sequência ----
+  function placed(ids) {
+    if (RM.matches) return;
+    const set = new Set(ids.map(String)); let i = 0;
+    document.querySelectorAll("#binder .pk[data-n]").forEach(pk => {
+      if (!set.has(pk.dataset.n)) return;
+      const tc = pk.querySelector(".tcard"); if (!tc) return;
+      tc.animate([{ transform: "translateY(-6px) scale(1.03)", filter: "brightness(1.25)" }, { transform: "none", filter: "none" }], { duration: 380, delay: (i++) * 45, easing: "cubic-bezier(.34,1.56,.64,1)", fill: "backwards" });
+    });
+  }
+  return { turn, enter, qty, placed };
 })();

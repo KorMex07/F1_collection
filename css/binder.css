@@ -112,8 +112,7 @@ body.bv #main, body.bv .lst-only { display: none; }
 @media (prefers-reduced-motion: reduce) { .tc-foil { animation: none; } }
 
 /* por pôr na caderneta */
-.pk.new { box-shadow: 0 0 0 2px var(--new), 0 0 14px rgba(0,212,255,.45); }
-.pk.new:hover { box-shadow: 0 0 0 2px var(--new), 0 0 18px rgba(0,212,255,.6); }
+.pk.new, .pk.new:hover { box-shadow: none; }
 
 /* comparação com um amigo */
 .pk.cmp-mine { box-shadow: inset 0 0 0 2px rgba(245,166,35,.55); }
@@ -146,3 +145,20 @@ body.bv #main, body.bv .lst-only { display: none; }
 .fx-back { transform: rotateY(180deg); }
 .fx-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); opacity: var(--sh, 0); pointer-events: none; }
 .fx-under { z-index: 5; pointer-events: none; }
+
+/* capa do álbum (abre na primeira vez da sessão) */
+.album-cover { position: absolute; inset: -6px; z-index: 8; transform-origin: left center; border-radius: 22px; cursor: pointer; display: grid; place-items: center; text-align: center;
+  background: radial-gradient(120% 90% at 30% 20%, #4a0d09, #1a0807 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.08'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 10px rgba(0,0,0,.25), inset 0 0 0 11px rgba(255,255,255,.08), 0 20px 50px rgba(0,0,0,.6); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ac-in { display: grid; justify-items: center; gap: var(--s-3); padding: var(--s-5); }
+.ac-in img { width: min(260px, 55%); height: auto; filter: drop-shadow(0 10px 22px rgba(0,0,0,.7)); }
+.ac-in b { font: 900 italic 28px/1.05 var(--font); text-transform: uppercase; color: rgba(255,255,255,.75); text-shadow: 0 -1px 0 rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.12); }
+.ac-in span { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: #ff8a7d; }
+.pk-gleam { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%); }
+
+/* destaque das cartas por pôr: borda que roda */
+.pk.new::before { content: ""; position: absolute; inset: -50%; z-index: 0; background: conic-gradient(from 0deg, transparent 0 62%, #7ff0ff 78%, #00d4ff 88%, transparent 100%); animation: pkRing 2.4s linear infinite; }
+.pk.new .tcard { inset: 3px; z-index: 1; }
+@keyframes pkRing { to { transform: rotate(360deg); } }
+body:not(.bv) .pk.new::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .pk.new::before { animation: none; background: none; } .pk.new { box-shadow: 0 0 0 2px var(--new); } }
