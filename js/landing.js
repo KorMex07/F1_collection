@@ -3,14 +3,14 @@ window.Intro = (() => {
   const root = document.documentElement, el = document.getElementById("intro");
   const RM = matchMedia("(prefers-reduced-motion: reduce)");
   // Foto de fundo do título (vazio = circuito desenhado em SVG) e fotos das cartas (vazio = cartas desenhadas).
-  // A lista de cartas é escrita por tools/intro_cards.py a partir da pasta assets/intro/cards/.
-  const INTRO_PHOTO = "assets/intro/spa-eau-rouge.jpg", INTRO_PHOTO_POS = "40% 50%";
+  // A lista de cartas é escrita por tools/intro_cards.py a partir da pasta img/.
+  const INTRO_PHOTO = "assets/intro/F1-Belgian-Spa-Francorchamps-.jpg", INTRO_PHOTO_POS = "58% 50%";
   // intro-cards:begin
-  const INTRO_CARD_IMAGES = [];
+  const INTRO_CARD_IMAGES = ["img/10-years-of-f2-most-successful.jpg", "img/100-club-legend.jpg", "img/100-club.jpg", "img/2025-f1-sprint-superstars.jpg", "img/2026-f1-car.jpg", "img/2026-f1-dynamic-duos.jpg", "img/2026-f1-hero.jpg", "img/2026-f1-team-principals.jpg", "img/black-edge.jpg", "img/black-gold-limited-edition.jpg", "img/champions.jpg", "img/diamond-infinity.jpg", "img/drivercore.jpg", "img/epic-moments.jpg", "img/f1-gold.jpg", "img/f1-team-logos.jpg", "img/f1-turbo-attax-legacy.jpg", "img/f2-one-to-watch.jpg", "img/greats-of-the-grid.jpg", "img/guardians-of-the-grid.jpg", "img/la-monumental.jpg", "img/legends-of-the-grid.jpg", "img/lightning-lids.jpg", "img/limited-editions.jpg", "img/manufactured-relics.jpg", "img/night-shift.jpg", "img/power-in-numbers.jpg", "img/raceday-relics.jpg", "img/signature-style.jpg", "img/speed-silhouettes.jpg", "img/strategy-card.jpg", "img/sunshine-state.jpg", "img/technical-drawing.jpg", "img/the-winning-formula.jpg", "img/turbo-chrome.jpg"];
   // intro-cards:end
 
   // Modelo da queda: a câmara desce de H0 para H1; um objeto à altitude a tem escala F / (H - a)
-  const F = 120, H0 = 1500, H1 = 120, NEAR = 30, FALL_MS = 4600;
+  const F = 120, H0 = 1500, H1 = 120, NEAR = 30, FALL_MS = 4600, LIFT_MS = 1700;   // LIFT: a câmara levanta a cabeça (só com foto)
   const BANDS = [   // altitudes e número de objetos [computador, telemóvel]
     { id: "A", cloud: true,  a: [250, 450],   n: [4, 3] },
     { id: "B", cloud: false, a: [450, 700],   n: [6, 4] },
@@ -27,7 +27,7 @@ window.Intro = (() => {
   }
 
   let done = false, landed = false, objs = [], raf = 0, t0 = 0, pausedMs = 0, hiddenAt = 0;
-  let ground, s1, s2, speed, photoEl, photoReady = false, photoDecided = false, usePhoto = false;
+  let ground, s1, s2, speed, photoEl, photoReady = false, photoDecided = false, usePhoto = false, titleShown = false, vh = 0;
 
   function cleanUrl() {
     if (/[?&]intro=|#app/.test(location.search + location.hash)) history.replaceState(null, "", location.pathname);
@@ -88,20 +88,29 @@ window.Intro = (() => {
     }
     return out;
   }
-  function cardEl(c, img) {
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // A carta desenhada é sempre criada; a imagem fica por cima e, se falhar, é removida e vê-se a desenhada.
+  function cardEl(c, src, lazy, band) {
     const d = document.createElement("div");
     d.className = "ix-card";
-    const back = `<div class="b"><span>TA·26</span></div>`;
-    d.innerHTML = img
-      ? `<div class="f"><img src="${esc(img)}" alt=""></div>${back}`
-      : `<div class="f" style="--ac:${cardColor(c)}"><i class="band"></i><b class="n">#${esc(c.n)}</b><span class="nm">${esc(titleOf(c))}</span><span class="sb">${esc(cleanSub(c.sub))}</span></div>${back}`;
+    d.innerHTML = `<div class="f" style="--ac:${cardColor(c)}"><i class="band"></i><b class="n">#${esc(c.n)}</b><span class="nm">${esc(titleOf(c))}</span><span class="sb">${esc(cleanSub(c.sub))}</span></div><div class="b"><span>TA·26</span></div>`;
+    if (src) {
+      const im = new Image();
+      im.alt = ""; im.decoding = "async";
+      im.addEventListener("load", () => im.classList.add("on"));
+      im.addEventListener("error", () => im.remove());
+      d.firstChild.appendChild(im);
+      lazy.push({ im, src, band });
+    }
     return d;
   }
   function build(mobile) {
     const halfW = innerWidth / 2, halfH = innerHeight / 2, base = Math.max(halfW, halfH * .55);
     const mi = mobile ? 1 : 0;
     const ncards = BANDS.filter(b => !b.cloud).reduce((s, b) => s + b.n[mi], 0);
-    const cards = INTRO_CARD_IMAGES.length ? [] : pickCards(ncards);
+    const cards = pickCards(ncards);
+    const imgs = shuffle(INTRO_CARD_IMAGES);   // todas diferentes (há mais séries do que cartas em cena)
+    const lazy = [];
     let ci = 0;
     const frag = {};
     for (const band of BANDS) {
@@ -110,7 +119,7 @@ window.Intro = (() => {
         const card = !band.cloud;
         let node;
         if (card) {
-          node = INTRO_CARD_IMAGES.length ? cardEl(null, INTRO_CARD_IMAGES[ci % INTRO_CARD_IMAGES.length]) : cardEl(cards[ci % cards.length]);
+          node = cardEl(cards[ci % cards.length], imgs.length ? imgs[ci % imgs.length] : "", lazy, band.id);
           ci++;
         } else {
           node = document.createElement("div");
@@ -129,6 +138,15 @@ window.Intro = (() => {
       }
       el.querySelector(`.ix-layer[data-band="${band.id}"]`).appendChild(frag[band.id]);
     }
+    return lazy;
+  }
+  // Só se carregam as imagens que aparecem logo (faixa D); a animação espera por elas, no máximo 700 ms.
+  // As da faixa B só começam a carregar quando a queda arranca (só aparecem ao fim de ~1,5 s).
+  function loadFirst(lazy) {
+    const first = lazy.filter(x => x.band === "D");
+    first.forEach(x => { x.im.src = x.src; });
+    const ready = Promise.all(first.map(x => (x.im.decode ? x.im.decode() : Promise.resolve()).catch(() => {})));
+    return Promise.race([ready, new Promise(r => setTimeout(r, 700))]);
   }
 
   // ---------- animação ----------
@@ -137,16 +155,21 @@ window.Intro = (() => {
     if (!t0) t0 = now;
     const ms = now - t0 - pausedMs, p = clamp(ms / FALL_MS), t = ms / 1000;
     const H = H1 + (H0 - H1) * (1 - fall(p));
-    ground.style.transform = `scale(${(F / H).toFixed(4)})`;
-    if (!photoDecided && p >= .3) {   // a foto só entra se já estiver carregada e descodificada; senão fica o circuito SVG
-      photoDecided = true; usePhoto = photoReady;
+    if (!photoDecided && p >= .85) {   // a foto só entra se já estiver carregada e descodificada; senão fica o circuito SVG
+      photoDecided = true; usePhoto = photoReady; vh = innerHeight;
       if (usePhoto) el.classList.add("ix-photo-on");
     }
-    ground.style.opacity = (lin(p, .12, .45) * (usePhoto ? 1 - lin(p, .3, .5) : 1)).toFixed(3);
-    if (usePhoto) {
-      photoEl.style.opacity = lin(p, .3, .62).toFixed(3);
-      photoEl.style.transform = `scale(${(1 + .18 * (1 - lin(p, .3, 1)) ** 3).toFixed(4)})`;
+    const q = usePhoto ? clamp((ms - FALL_MS) / LIFT_MS) : 0;
+    if (q > 0) {
+      // levantar a cabeça: o chão (visto de cima) escorrega para baixo e a paisagem entra por cima, como um movimento de câmara para cima
+      const e = q < .5 ? 4 * q ** 3 : 1 - (-2 * q + 2) ** 3 / 2, D = vh * e;
+      ground.style.transform = `translate3d(0,${D.toFixed(1)}px,0) scale(${(1 + .18 * e).toFixed(4)})`;
+      photoEl.style.transform = `translate3d(0,${(D - vh).toFixed(1)}px,0) scale(${(1 + .1 * (1 - lin(q, .15, 1)) ** 2).toFixed(4)})`;
+      if (q > .8 && !titleShown) showTitle(false);
+    } else {
+      ground.style.transform = `scale(${(F / H).toFixed(4)})`;
     }
+    ground.style.opacity = lin(p, .12, .45).toFixed(3);
     s1.style.opacity = (1 - lin(p, .35, .7)).toFixed(3);
     s2.style.opacity = (lin(p, .35, .6) * (1 - lin(p, .7, .9))).toFixed(3);
     speed.style.opacity = (lin(p, .25, .55) * (1 - lin(p, .82, .94)) * .55).toFixed(3);
@@ -159,7 +182,7 @@ window.Intro = (() => {
       o.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)}) rotate(${(o.r0 + o.vr * t).toFixed(1)}deg)` +
         (o.card ? ` rotateX(${(o.rx0 + o.vrx * t).toFixed(1)}deg) rotateY(${(o.ry0 + o.vry * t).toFixed(1)}deg)` : "");
     }
-    if (p < 1) raf = requestAnimationFrame(frame); else land();
+    if ((usePhoto ? q : p) < 1) raf = requestAnimationFrame(frame); else land();
   }
   function onVisibility() {
     if (done || landed) return;
@@ -169,6 +192,8 @@ window.Intro = (() => {
 
   const EASE = "cubic-bezier(.2,.8,.2,1)";
   function showTitle(simple) {
+    if (titleShown) return;
+    titleShown = true;
     const q = s => el.querySelector(s), enter = q("#ixEnter");
     el.classList.remove("ix-falling");
     el.classList.add("ix-shown");
@@ -190,7 +215,7 @@ window.Intro = (() => {
     document.removeEventListener("visibilitychange", onVisibility);
     objs.forEach(o => o.el.remove()); objs = [];
     ground.style.willChange = "auto"; photoEl.style.willChange = "auto";
-    (usePhoto ? photoEl : ground).animate([{ transform: "scale(1)" }, { transform: "scale(1.015)" }, { transform: "scale(1)" }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
+    if (!usePhoto) ground.animate([{ transform: "scale(1)" }, { transform: "scale(1.015)" }, { transform: "scale(1)" }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
     showTitle(false);
   }
   // cena final sem queda: movimento reduzido ou se algo falhar
@@ -203,7 +228,7 @@ window.Intro = (() => {
     if (el.animate) showTitle(true); else { el.classList.remove("ix-falling"); el.classList.add("ix-shown"); document.getElementById("ixEnter").focus({ preventScroll: true }); }
   }
 
-  // carrega e descodifica a foto antes de a mostrar (descodificar 2400 px durante a queda faria saltar frames)
+  // carrega e descodifica a foto antes de a mostrar (descodificar durante a queda faria saltar frames)
   function loadPhoto() {
     if (!INTRO_PHOTO) return;
     const im = new Image();
@@ -233,9 +258,13 @@ window.Intro = (() => {
     try {
       const mobile = innerWidth < 640 || (navigator.hardwareConcurrency || 8) <= 4;
       el.classList.toggle("ix-m", mobile);
-      build(mobile);
-      document.addEventListener("visibilitychange", onVisibility);
-      raf = requestAnimationFrame(frame);
+      const lazy = build(mobile);
+      loadFirst(lazy).then(() => {
+        if (done || landed) return;
+        lazy.forEach(x => { if (!x.im.src) x.im.src = x.src; });
+        document.addEventListener("visibilitychange", onVisibility);
+        raf = requestAnimationFrame(frame);
+      });
     } catch (e) { staticScene(); }
   }
   // preferência: "always" (por omissão) ou "never"; lida também pelo script do <head>
