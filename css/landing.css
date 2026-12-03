@@ -17,7 +17,7 @@
 .ix-flash { z-index: 7; inset: 0; background: #fff; opacity: 0; }
 .ix-flag { z-index: 8; transform: translateX(-240vw); }
 .ix-veil { z-index: 9; inset: 0; opacity: 0;
-  background: radial-gradient(75% 62% at 50% 50%, rgba(0,0,0,.72) 0, rgba(0,0,0,.72) 45%, rgba(0,0,0,0) 100%), linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 40%, rgba(0,0,0,.45)); }
+  background: radial-gradient(75% 62% at 50% 50%, rgba(0,0,0,.64) 0, rgba(0,0,0,.64) 45%, rgba(0,0,0,0) 100%), linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 40%, rgba(0,0,0,.45)); }
 .ix-credit { z-index: 11; left: max(14px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); font-size: 11px; color: rgba(255,255,255,.72); text-decoration: none; text-shadow: 0 1px 3px rgba(0,0,0,.7); padding: 4px 2px; }
 .ix-credit[hidden] { display: none; }
 
@@ -25,7 +25,7 @@
 .ix-kicker { margin: 0; font-size: var(--fs-xs); letter-spacing: .22em; text-transform: uppercase; color: #ffb3ad; font-weight: 700; }
 #intro h1 { margin: 6px 0 0; font: 900 italic clamp(44px, 11vw, 120px)/.92 var(--font); text-transform: uppercase; letter-spacing: -0.02em; text-shadow: 0 6px 30px rgba(0,0,0,.55); }
 #intro h1 span { display: block; }
-#intro h1 .r { color: #ff3b30; /* vermelho mais claro que o --accent: contraste ≥ 3:1 (texto grande) sobre a foto */ -webkit-text-stroke: 1px rgba(255,255,255,.25); }
+#intro h1 .r { color: #ff4a40; /* vermelho mais claro que o --accent: contraste ≥ 3:1 (texto grande) sobre a foto */ -webkit-text-stroke: 1px rgba(255,255,255,.25); }
 .ix-sub { margin: 10px 0 26px; font-size: var(--fs-lg); opacity: .9; }
 
 .ix-enter { justify-self: center; display: inline-flex; gap: 10px; align-items: center; height: 56px; padding: 0 30px; border: 0; border-radius: var(--r-pill); background: var(--accent); color: #fff; font: 700 17px var(--font); box-shadow: 0 10px 30px rgba(225,6,0,.5); cursor: pointer; }
