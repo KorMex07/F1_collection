@@ -1,5 +1,4 @@
 # Imagens da intro
 
-- `f55405c54d4377d03cb6fdddb9e1f554.jpg`: foto de fundo do título, fornecida pelo dono do site.
-  Origem e direitos: da responsabilidade de quem a pôs aqui.
-- As cartas que caem vêm de `img/` (imagens das séries do dono do site), escolhidas por `tools/intro_cards.py`.
+- `cards/*.webp`: cópias reduzidas (máx. 600 px de largura) das imagens de `img/` do dono do site, geradas por `tools/intro_cards.py`. Os originais não são alterados.
+- `f55405c54d4377d03cb6fdddb9e1f554.jpg`: foto fornecida pelo dono do site (origem e direitos da responsabilidade de quem a pôs aqui); sai na fase L7 do `PLAN_LANDING.md`.
