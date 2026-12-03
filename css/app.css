@@ -1,13 +1,61 @@
   :root {
-    --bg: #0d0d10; --panel: #16161b; --panel2: #1e1e25; --text: #f4f4f6; --muted: #9b9ba8; --line: #2a2a33;
-    --accent: #e10600; --have: #35d07f; --card: #1e1e25;
+    /* superfícies */
+    --bg: #0b0b0e; --surface-1: #141419; --surface-2: #1b1b22; --surface-3: #23232c;
+    --line: #2a2a34; --line-strong: #3a3a46;
+    /* texto */
+    --text: #f4f4f6; --text-2: #a3a3b2; --text-3: #70707e;
+    /* cores */
+    --accent: #e10600; --accent-hi: #ff3b2f; --accent-soft: rgba(225,6,0,.14);
+    --have: #35d07f; --have-soft: rgba(53,208,127,.12); --on-have: #04140b;
+    --new: #00d4ff; --new-soft: rgba(0,212,255,.16); --on-new: #00141a;
+    --gold: #f5c518; --special: #a66bff; --relic: #ff9f1a; --danger: #ff5a4f;
+    /* tipografia */
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --fs-xs: 11px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 18px; --fs-xl: 24px; --fs-2xl: 32px;
+    --fw-display: 800;
+    /* espaços (múltiplos de 4) */
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-7: 32px; --s-8: 48px;
+    /* raios */
+    --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px; --r-pill: 999px;
+    /* sombras */
+    --sh-1: 0 1px 2px rgba(0,0,0,.4);
+    --sh-2: 0 6px 18px rgba(0,0,0,.35);
+    --sh-3: 0 18px 48px rgba(0,0,0,.45);
+    --glow-accent: 0 6px 18px rgba(225,6,0,.35);
+    /* movimento */
+    --ease-out: cubic-bezier(.2,.7,.2,1);
+    --ease-in-out: cubic-bezier(.65,0,.35,1);
+    --ease-spring: cubic-bezier(.34,1.56,.64,1);
+    --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms; --dur-4: 500ms;
+    /* camadas */
+    --z-sticky: 10; --z-banner: 25; --z-pop: 30; --z-float: 40; --z-modal: 50; --z-toast: 60; --z-fx: 70; --z-intro: 1000;
+    /* marca de verificação para máscaras CSS */
+    --ic-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+    /* aliases para o CSS antigo (remover na Fase 16) */
+    --panel: var(--surface-1); --panel2: var(--surface-2); --muted: var(--text-2); --card: var(--surface-2);
   }
   @media (prefers-color-scheme: light) {
-    :root { --bg: #eeeef2; --panel: #ffffff; --panel2: #f6f6f9; --text: #18181c; --muted: #66666f; --line: #d9d9e0; --have: #14925a; --card: #ffffff; }
+    :root {
+      --bg: #eeeef2; --surface-1: #ffffff; --surface-2: #f6f6f9; --surface-3: #ececf1;
+      --line: #dcdce3; --line-strong: #c4c4ce;
+      --text: #17171b; --text-2: #5e5e69; --text-3: #8a8a95;
+      --have: #14925a; --have-soft: rgba(20,146,90,.10); --on-have: #ffffff;
+      --new: #0094b8; --new-soft: rgba(0,148,184,.12); --on-new: #ffffff;
+      --sh-2: 0 6px 18px rgba(20,20,40,.10); --sh-3: 0 18px 48px rgba(20,20,40,.16);
+    }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-md)/1.45 var(--font); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
   .wrap { max-width: 1100px; margin: 0 auto; }
+
+  /* ---------- base: foco, ícones, movimento reduzido ---------- */
+  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+  .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -4px; }
+  .ic .f { fill: currentColor; stroke: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
 
   /* ---------- cabeçalho ---------- */
   .hero {
