@@ -1805,3 +1805,5 @@ body:not(.bv) .pk.new::before { animation-play-state: paused; }
 5. Opcionais: **O1 (desfazer), O2 (copiar listas) e O6 (atalhos de teclado)**. O3, O4, O5 e O7 ficam de fora (§10).
 
 Não há perguntas em aberto.
+
+**Landing:** feita segundo o `PLAN_LANDING.md` (fases L0–L10, registo de execução no §8 desse ficheiro). Próximo passo: Fase 6 deste plano.

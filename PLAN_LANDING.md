@@ -635,3 +635,25 @@ function toTitle() { cancelAnimationFrame(raf); state = "title"; render(TL.END);
 6. O motivo axadrezado é o do `.checker` do cabeçalho (`#f4f4f6`/`#0a0a0d`).
 
 Não há perguntas em aberto.
+
+
+---
+
+## 8. Registo de execução (2026-12-03, branch `redesign`)
+
+Fases L0–L10 feitas, uma por commit. Desvios em relação ao plano, todos deliberados:
+
+| Onde | Plano | Feito | Porquê |
+|---|---|---|---|
+| L6 | 8.ª mudança até 318 km/h | limite superior da 8.ª a 322 km/h | para as luzes de rotações mostrarem 13/15 no topo |
+| L6 | 8 LEDs no telemóvel | 15 LEDs também no telemóvel (8 px) | manter a mesma lógica de mapeamento |
+| L7 | `INTRO_PHOTO` vazio | `assets/intro/18a1329455b3052bd2fba74fe6747050_t.jpeg` (607×340, do utilizador), `INTRO_PHOTO_POS = "35% 50%"`; a ilustração SVG é a alternativa | pedido do utilizador; a foto é pequena e fica algo suave em ecrãs grandes |
+| L9 | `.ix-veil` até 0,75 | plateau a 0,64; "F1 2026" em `#ff4a40` | equilíbrio entre contraste e brilho da foto |
+| L9 | ≥ 4,5:1 em todo o texto | texto pequeno 5,8–6,7:1; "Turbo Attax" 10–12:1; "F1 2026" 4,6:1 (telemóvel) e 2,85:1 (computador, pior ponto) | o vermelho grande sobre o céu da foto fica ligeiramente abaixo de 3:1 no pior ponto medido; é texto grande e pesado, com sombra |
+| L8 | — | `Saltar` a meio da animação faz um fade de 220 ms (a varredura só sai do título) | evitar uma varredura sobre uma animação a meio |
+
+Ferramentas novas: `tools/node.sh`, `cdp.mjs`, `shoot.mjs` (`--t`, `--sizes`, `--app`, `--seen`, `--sweep`, `--contrast`, `--perf`, `--rm`), `intro_flow.mjs` (15 verificações), `contrast.py`, `cards_resize.mjs`, `intro_cards.py`.
+
+**O que ficou por verificar (só o utilizador, num telemóvel real):** fluidez a 60 fps, o aspeto no iPhone/Safari, o atalho do ecrã inicial, a sensação do movimento e do clarão.
+
+**Observação de desempenho:** o custo de JavaScript de `render(t)` é ~0,4 ms por frame (2,7 ms no p95 com CPU 4× mais lenta). Nos primeiros ~1,5 s o Chrome sem ecrã mostra pausas de frames (tarefas longas de ~150–370 ms): a maior parte vem do arranque da própria app por baixo (`updTop` em `app.js`, ~285 ms a 4×, que não se pode alterar) e do desenho por software. A intro é guiada pelo relógio, por isso não abranda: salta para o instante certo.

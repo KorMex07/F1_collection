@@ -58,5 +58,9 @@ await run("rm-sem-efeitos", { reducedMotion: true, wait: 800 }, async (b, st) =>
   const r = await b.evalJs("JSON.stringify({ flash: getComputedStyle(document.querySelector('.ix-flash')).opacity, flag: getComputedStyle(document.querySelector('.ix-flag')).display, road: getComputedStyle(document.getElementById('ixRoad')).opacity, lights: getComputedStyle(document.getElementById('ixLights')).opacity })");
   const o = JSON.parse(r); check("movimento reduzido: sem clarão, bandeira, pista nem semáforo", o.flash === "0" && o.flag === "none" && o.road === "0" && o.lights === "0", r);
 });
+await run("libertar", { wait: 6800 }, async (b, st) => {
+  const r = await b.evalJs("JSON.stringify({ w: document.getElementById('ixRoad').width, cards: document.getElementById('ixCards').children.length, enter: getComputedStyle(document.getElementById('ixEnter')).opacity, running: document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().progress < 1 && a.effect.getComputedTiming().endTime !== Infinity).length })");
+  const o = JSON.parse(r); check("depois do título: canvas libertado, sem cartas e sem animações a correr", o.w === 0 && o.cards === 0 && o.enter === "1" && o.running === 0, r);
+});
 await run("sem-intro", { q: "?intro=0", wait: 800 }, async (b, st) => { const s = await st(); check("?intro=0 mostra a app, sem intro", !s.intro && !s.inert, JSON.stringify(s)); });
 console.log(fails ? `\nFALHOU (${fails})` : "\nOK"); process.exit(fails ? 1 : 0);
