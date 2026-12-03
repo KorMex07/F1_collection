@@ -4,7 +4,7 @@ window.Intro = (() => {
   const root = document.documentElement, el = document.getElementById("intro");
   const RM = matchMedia("(prefers-reduced-motion: reduce)");
   // Foto de fundo do título (vazio = ilustração SVG de Silverstone). Para pôr uma foto própria: ver assets/intro/CREDITS.md
-  const INTRO_PHOTO = "", INTRO_PHOTO_POS = "50% 50%", INTRO_PHOTO_CREDIT = "", INTRO_PHOTO_LINK = "";
+  const INTRO_PHOTO = "assets/intro/18a1329455b3052bd2fba74fe6747050_t.jpeg", INTRO_PHOTO_POS = "35% 50%", INTRO_PHOTO_CREDIT = "", INTRO_PHOTO_LINK = "";
   // A lista de cartas é escrita por tools/intro_cards.py a partir de img/ (cópias WebP em assets/intro/cards/).
   // intro-cards:begin
   const INTRO_CARD_IMAGES = ["assets/intro/cards/10-years-of-f2-most-successful.webp", "assets/intro/cards/100-club-legend.webp", "assets/intro/cards/100-club.webp", "assets/intro/cards/2025-f1-sprint-superstars.webp", "assets/intro/cards/2026-f1-car.webp", "assets/intro/cards/2026-f1-dynamic-duos.webp", "assets/intro/cards/2026-f1-hero.webp", "assets/intro/cards/2026-f1-team-principals.webp", "assets/intro/cards/black-edge.webp", "assets/intro/cards/black-gold-limited-edition.webp", "assets/intro/cards/champions.webp", "assets/intro/cards/diamond-infinity.webp", "assets/intro/cards/drivercore.webp", "assets/intro/cards/epic-moments.webp", "assets/intro/cards/f1-gold.webp", "assets/intro/cards/f1-team-logos.webp", "assets/intro/cards/f1-turbo-attax-legacy.webp", "assets/intro/cards/f2-one-to-watch.webp", "assets/intro/cards/greats-of-the-grid.webp", "assets/intro/cards/guardians-of-the-grid.webp", "assets/intro/cards/la-monumental.webp", "assets/intro/cards/legends-of-the-grid.webp", "assets/intro/cards/lightning-lids.webp", "assets/intro/cards/limited-editions.webp", "assets/intro/cards/manufactured-relics.webp", "assets/intro/cards/night-shift.webp", "assets/intro/cards/power-in-numbers.webp", "assets/intro/cards/raceday-relics.webp", "assets/intro/cards/signature-style.webp", "assets/intro/cards/speed-silhouettes.webp", "assets/intro/cards/strategy-card.webp", "assets/intro/cards/sunshine-state.webp", "assets/intro/cards/technical-drawing.webp", "assets/intro/cards/the-winning-formula.webp", "assets/intro/cards/turbo-chrome.webp"];
@@ -377,10 +377,10 @@ window.Intro = (() => {
 
   // foto opcional de fundo do título: só se usa se já estiver descodificada quando a cena aparece
   function loadPhoto() {
-    if (!INTRO_PHOTO) return;
+    if (!INTRO_PHOTO) return Promise.resolve();
     const im = new Image();
     im.src = INTRO_PHOTO;
-    (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => {
+    return (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => {
       photoEl.style.backgroundImage = `url("${INTRO_PHOTO}")`; photoEl.style.backgroundPosition = INTRO_PHOTO_POS;
       photoReady = true;
       if (INTRO_PHOTO_CREDIT) { creditEl.textContent = INTRO_PHOTO_CREDIT; if (INTRO_PHOTO_LINK) creditEl.href = INTRO_PHOTO_LINK; }
@@ -413,13 +413,13 @@ window.Intro = (() => {
     el.classList.toggle("ix-m", mobile);
     try {
       initRoad();
-      loadPhoto();
+      const photoP = loadPhoto();
       if (!RM.matches) buildCards();
       if (qs.has("introT")) {   // depuração: congela a intro nesse instante e não arranca a animação
         const T = clamp(Number(qs.get("introT")) || 0, 0, TL.END);
         state = T >= TL.END ? "title" : "frozen";
         render(T);
-        window.__introReady = Promise.race([loadCardImgs(0, 99), new Promise(r => setTimeout(r, 1500))]).then(() => render(T));
+        window.__introReady = Promise.race([Promise.all([loadCardImgs(0, 99), photoP]), new Promise(r => setTimeout(r, 1500))]).then(() => render(T));
         if (state === "title") focusEnter();
         return;
       }
