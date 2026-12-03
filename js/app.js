@@ -77,13 +77,15 @@ attach(have);
 
 // ---------- Sincronização (Supabase) ----------
 let sb = null, session = null, syncState = "local", flushing = false, flushTimer = null, hasAddedAt = true, hasPlacedAt = true;
-const CHIP_TXT = { local: "Só neste dispositivo", login: "Entrar para sincronizar", syncing: "A sincronizar…", ok: "✓ Sincronizado", error: "Falhou — tentar de novo" };
+const CHIP_ICON = { local: "device", login: "login", syncing: "sync", ok: "cloud", error: "alert" };
+const CHIP_TXT = { local: "Só neste dispositivo", login: "Entrar para sincronizar", syncing: "A sincronizar…", ok: "Sincronizado", error: "Falhou — tentar de novo" };
 function setState(s, msg) {
   syncState = s;
   const ch = $("chip");
   ch.dataset.s = s;
-  ch.textContent = CHIP_TXT[s];
-  ch.title = msg || "";
+  ch.innerHTML = icon(CHIP_ICON[s]) + "<span>" + CHIP_TXT[s] + "</span>";
+  ch.setAttribute("aria-label", CHIP_TXT[s]);
+  ch.title = msg || CHIP_TXT[s];
 }
 function loadScript(src) {
   return new Promise((res, rej) => {
@@ -788,7 +790,7 @@ async function refreshFriendBadge() {
     }
   } catch (e) {}
   renderTNote(inc);
-  b.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.2a3.2 3.2 0 010 6.2M18 14.3c2 .6 3.5 2.4 3.5 5.2"/></svg>${n ? `<b class="bdg">${n}</b>` : ""}`;
+  b.innerHTML = `${icon("users")}${n ? `<b class="bdg">${n}</b>` : ""}`;
 }
 const FV_OPTS = [["all", "Todas as cartas dele"], ["c_both", "Ambos têm"], ["c_his", "Só ele tem"], ["c_mine", "Só eu tenho"], ["c_none", "Nenhum tem"], ["get", "Repetidas dele que me faltam"], ["give", "Minhas repetidas que lhe faltam"]];
 function fvPanelHtml(cnt) {
@@ -1083,6 +1085,15 @@ function updFilterBtn() {
   $("fcur").textContent = parts.join(" · ");
   $("fbtn").classList.toggle("active", parts.length > 0);
 }
+function setMore(open) { $("mpanel").hidden = !open; $("more").setAttribute("aria-expanded", open); if (open) updIntroPref(); }
+$("more").addEventListener("click", e => { e.stopPropagation(); setMore($("mpanel").hidden); });
+document.addEventListener("click", e => { if (!$("mpanel").hidden && !e.target.closest("#mwrap")) setMore(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") setMore(false); });
+$("mpanel").addEventListener("click", e => { if (e.target.closest("#odds,#exp,#imp,#introNow")) setMore(false); });
+// window.Intro só existe depois de o landing.js carregar: consulta-se apenas dentro dos handlers
+function updIntroPref() { const p = window.Intro ? Intro.getPref() : "always"; document.querySelectorAll("#introPref button").forEach(b => b.classList.toggle("on", b.dataset.intro === p)); }
+$("introPref").addEventListener("click", e => { const b = e.target.closest("[data-intro]"); if (!b || !window.Intro) return; Intro.setPref(b.dataset.intro); updIntroPref(); });
+$("introNow").addEventListener("click", () => { if (window.Intro) Intro.play(); else location.href = location.pathname + "?intro=1"; });
 function setPanel(open) { $("fpanel").hidden = !open; $("fbtn").setAttribute("aria-expanded", open); }
 $("fbtn").addEventListener("click", e => { e.stopPropagation(); setPanel($("fpanel").hidden); });
 document.addEventListener("click", e => { if (!$("fpanel").hidden && !e.target.closest(".pop")) setPanel(false); });
