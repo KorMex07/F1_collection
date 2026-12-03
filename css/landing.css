@@ -8,6 +8,7 @@
 .ix-sky .s2 { background: linear-gradient(#8fbfd9, #6f9a7d); opacity: 0; }
 
 .ix-ground { position: absolute; left: 50%; top: 50%; width: var(--ix-g); height: var(--ix-g); margin: calc(var(--ix-g) / -2) 0 0 calc(var(--ix-g) / -2); transform-origin: 50% 50%; will-change: transform, opacity; z-index: 1; }
+.ix-ground { opacity: 0; transform: scale(.08); }
 .ix-ground svg, .ix-ground img { display: block; }
 .ix-ground svg { overflow: visible; }
 
@@ -30,3 +31,45 @@ html.intro-static .ix-ground { transform: none; opacity: 1; }
 
 .ix-skip { position: absolute; z-index: 10; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); height: 38px; padding: 0 14px; display: inline-flex; gap: 6px; align-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: var(--r-pill); background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font: 600 14px var(--font); cursor: pointer; }
 .ix-skip:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* ===== Queda livre (Fase 4) ===== */
+#intro { --cw: 200px; --clw: 900px; }
+#intro.ix-m { --cw: 150px; --clw: 600px; }
+.ix-cloud, .ix-card { position: absolute; left: 50%; top: 50%; opacity: 0; will-change: transform, opacity; }
+.ix-cloud {
+  width: var(--clw); height: calc(var(--clw) * .4667); margin: calc(var(--clw) * -.2333) 0 0 calc(var(--clw) * -.5);
+  background:
+    radial-gradient(closest-side at 30% 58%, rgba(255,255,255,.95), rgba(255,255,255,0)),
+    radial-gradient(closest-side at 55% 42%, rgba(255,255,255,.92), rgba(255,255,255,0)),
+    radial-gradient(closest-side at 76% 60%, rgba(255,255,255,.88), rgba(255,255,255,0)),
+    radial-gradient(closest-side at 50% 82%, rgba(205,225,242,.55), rgba(205,225,242,0));
+}
+.ix-layer[data-band="B"], .ix-layer[data-band="D"] { perspective: 900px; -webkit-perspective: 900px; }
+.ix-card { width: var(--cw); height: calc(var(--cw) * 1.3968); margin: calc(var(--cw) * -.6984) 0 0 calc(var(--cw) * -.5); transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+.ix-card .f, .ix-card .b { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ix-card .f { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: calc(var(--cw) * .06); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.35); text-shadow: 0 1px 3px rgba(0,0,0,.6);
+  background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,0) 35%, rgba(0,0,0,.65)), var(--ac, #e10600); }
+.ix-card .f img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ix-card .band { position: absolute; inset: 0; background: rgba(255,255,255,.18); clip-path: polygon(0 18%, 100% 4%, 100% 12%, 0 26%); }
+.ix-card .n { position: absolute; top: calc(var(--cw) * .05); left: calc(var(--cw) * .05); padding: 1px 8px; border-radius: var(--r-pill); background: rgba(0,0,0,.6); font: 800 calc(var(--cw) * .065) var(--font); }
+.ix-card .nm { font: 900 italic calc(var(--cw) * .085)/1 var(--font); text-transform: uppercase; }
+.ix-card .sb { font-size: calc(var(--cw) * .045); text-transform: uppercase; letter-spacing: .05em; opacity: .8; }
+.ix-card .b { transform: rotateY(180deg); display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  background: repeating-linear-gradient(135deg, #b80500 0 14px, #e10600 14px 28px); }
+.ix-card .b span { padding: 4px 14px; border-radius: var(--r-pill); background: #000; color: rgba(255,255,255,.85); font: 900 italic calc(var(--cw) * .17) var(--font); }
+/* desfoque ligeiro só no computador e só na faixa B; fixo e nas faces (um filter no elemento 3D achataria o verso) */
+#intro:not(.ix-m) .ix-layer[data-band="B"] .ix-card .f, #intro:not(.ix-m) .ix-layer[data-band="B"] .ix-card .b { filter: blur(1.2px); }
+
+.ix-speed { inset: -25%; opacity: 0;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.07) 0 1.2deg, rgba(255,255,255,0) 1.2deg 9deg);
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 70%); mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 70%); }
+#intro.ix-falling .ix-speed { animation: ixSpin 4.6s linear both; }
+@keyframes ixSpin { to { transform: rotate(8deg); } }
+
+/* o título só aparece quando a queda acaba (o JS põe .ix-shown e anima cada elemento) */
+.ix-title { pointer-events: none; }
+.ix-title > * { opacity: 0; }
+.ix-title::before { opacity: 0; transition: opacity var(--dur-4) var(--ease-out); }
+#intro.ix-shown .ix-title { pointer-events: auto; }
+#intro.ix-shown .ix-title > * { opacity: 1; }
+#intro.ix-shown .ix-title::before { opacity: 1; }
