@@ -29,15 +29,42 @@ window.Intro = (() => {
   function cleanUrl() {
     if (/[?&]intro=|#app/.test(location.search + location.hash)) history.replaceState(null, "", location.pathname);
   }
-  function exit() {
-    /* transição suave: Fase 5 */
+  // Sai da intro: a intro desvanece e cresce ligeiramente e a app aparece por baixo.
+  // No #app anima-se SÓ a opacidade: um transform no #app partiria o position: sticky/fixed.
+  function exit(mode) {
     if (done) return;
+    const wasFalling = !landed;
     done = true; landed = true;
     cancelAnimationFrame(raf);
-    if (el) el.remove();
-    root.classList.remove("intro-on", "intro-static");
+    document.removeEventListener("visibilitychange", onVisibility);
     const app = document.getElementById("app");
     if (app) app.inert = false;
+    if (wasFalling && el.getAnimations) { try { el.getAnimations({ subtree: true }).forEach(a => a.cancel()); } catch (e) {} }
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return; cleaned = true;
+      el.remove();
+      root.classList.remove("intro-on", "intro-static");
+      window.scrollTo(0, 0);
+      const ttl = document.getElementById("ttl");
+      if (ttl) { ttl.setAttribute("tabindex", "-1"); ttl.focus({ preventScroll: true }); }
+    };
+    if (!el.animate) { cleanup(); return; }
+    let a;
+    if (RM.matches) {
+      a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" });
+    } else {
+      const E = "cubic-bezier(.4,0,.2,1)";
+      a = el.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.06)" }], { duration: 520, easing: E, fill: "forwards" });
+      el.querySelector(".ix-title").animate([{ transform: "none" }, { transform: "translateY(-24px)" }], { duration: 520, easing: E, fill: "forwards" });
+      if (app) {
+        app.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, delay: 80, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" });
+        const hero = app.querySelector(".hero");
+        if (hero) hero.animate([{ transform: "translateY(12px)" }, { transform: "none" }], { duration: 520, delay: 80, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" });
+      }
+    }
+    a.onfinish = cleanup; a.oncancel = cleanup;
+    setTimeout(cleanup, 1000);   // rede de segurança (por exemplo, separador em segundo plano)
   }
 
   // ---------- construção da cena ----------
@@ -183,6 +210,10 @@ window.Intro = (() => {
       raf = requestAnimationFrame(frame);
     } catch (e) { staticScene(); }
   }
+  // preferência: "always" (por omissão) ou "never"; lida também pelo script do <head>
+  const PREF_K = "turbo-attax-f1-2026-intro";
+  function getPref() { try { return localStorage.getItem(PREF_K) === "never" ? "never" : "always"; } catch (e) { return "always"; } }
+  function setPref(v) { try { localStorage.setItem(PREF_K, v === "never" ? "never" : "always"); } catch (e) {} }
   start();
-  return { exit, play: () => { location.href = location.pathname + "?intro=1"; } };
+  return { exit, play: () => { location.href = location.pathname + "?intro=1"; }, getPref, setPref };
 })();

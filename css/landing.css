@@ -73,3 +73,6 @@ html.intro-static .ix-ground { transform: none; opacity: 1; }
 #intro.ix-shown .ix-title { pointer-events: auto; }
 #intro.ix-shown .ix-title > * { opacity: 1; }
 #intro.ix-shown .ix-title::before { opacity: 1; }
+
+/* foco programático no título depois de sair da intro: não é um controlo, sem anel */
+#ttl:focus { outline: none; }
