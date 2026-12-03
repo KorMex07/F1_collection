@@ -2,6 +2,7 @@
 //   --t 0.8,1.5   instantes (s) com ?introT      --sizes 390x844x2,1200x800x1   --seed 1
 //   --app         captura a app (?intro=0)       --seen   testa a regra "já vi" da sessão
 //   --sweep       captura a varredura de saída (clicar em Entrar)
+//   --contrast    captura só o fundo do título e imprime o comando de tools/contrast.py
 //   --rm          movimento reduzido             --perf   mede os intervalos entre frames
 //   --out tools/shots
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -19,7 +20,11 @@ const URL0 = "file:///" + ROOT.replace(/\\/g, "/") + "/checklist_turbo_attax_f1_
 mkdirSync(out, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const png = async (b, name) => { const r = await b.cmd("Page.captureScreenshot", { format: "png" }); writeFileSync(join(out, name), Buffer.from(r.data, "base64")); console.log("  ->", name); };
-const go = async (b, url, wait = 600) => { await b.cmd("Page.navigate", { url }); await sleep(wait); };
+const go = async (b, url, wait = 600) => {
+  await b.cmd("Page.navigate", { url });
+  for (let i = 0; i < 50; i++) { try { if (await b.evalJs("!!window.Intro")) break; } catch {} await sleep(100); }   // espera que o landing.js arranque
+  await sleep(wait);
+};
 let bad = 0;
 
 for (const s of sizes) {
@@ -30,6 +35,14 @@ for (const s of sizes) {
       await go(b, URL0 + "?intro=0", 2500);
       console.log("  scrollWidth/innerWidth:", await b.evalJs("document.documentElement.scrollWidth + '/' + innerWidth"));
       await png(b, `${s.w}-app.png`);
+    } else if (opt("contrast", false)) {
+      await go(b, URL0 + `?introT=5&introSeed=${seed}`, 400);
+      try { await b.evalJs("window.__introReady", true); } catch (e) {}
+      const r = JSON.parse(await b.evalJs(`JSON.stringify(["#intro .ix-kicker","#intro h1 span:nth-child(1)","#intro h1 span:nth-child(2)","#intro .ix-sub"].map(q => { const r = document.querySelector(q).getBoundingClientRect(), s = getComputedStyle(document.querySelector(q)); const t = document.createRange(); t.selectNodeContents(document.querySelector(q)); const b = t.getBoundingClientRect(); return [b.x, b.y, b.width, b.height, s.color]; }))`));
+      await b.evalJs("document.querySelector('.ix-title').style.visibility = 'hidden'");
+      await sleep(150); await png(b, `${s.w}-bg.png`);
+      const hex = c => "#" + c.match(/\d+/g).slice(0, 3).map(n => (+n).toString(16).padStart(2, "0")).join("");
+      console.log("  python3 -I tools/contrast.py tools/shots/" + s.w + "-bg.png " + s.d + " " + r.map(x => `${x[0].toFixed(0)},${x[1].toFixed(0)},${x[2].toFixed(0)},${x[3].toFixed(0)},${hex(x[4])}`).join(" "));
     } else if (opt("sweep", false)) {
       await go(b, URL0 + `?introT=5&introSeed=${seed}`, 400);
       try { await b.evalJs("window.__introReady", true); } catch (e) {}
