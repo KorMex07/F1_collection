@@ -1,7 +1,7 @@
 # Coleção Turbo Attax F1 2026
 
 Site pessoal para gerir a minha coleção de cartas Topps Turbo Attax F1 2026.
-Um único ficheiro (checklist_turbo_attax_f1_2026.html), JavaScript puro,
+Página checklist_turbo_attax_f1_2026.html com css/ e js/ à parte, JavaScript puro,
 sem framework nem build, publicado em GitHub Pages (repositório KorMex07/F1_collection).
 Responder sempre em português de Portugal.
 
