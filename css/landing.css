@@ -45,3 +45,12 @@
 
 /* movimento reduzido ou falha: o JS desenha o instante final; isto só garante o fundo */
 html.intro-static #intro { background: #07070a; }
+
+/* ===== Semáforo ===== */
+.ix-lights { left: 50%; top: max(18%, calc(env(safe-area-inset-top) + 70px)); transform: translateX(-50%); display: flex; gap: 14px; padding: 16px 18px; background: #111114; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06); will-change: transform, opacity; }
+#intro.ix-m .ix-lights { gap: 10px; padding: 12px 14px; }
+.ix-pod { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 10px; background: #1b1b20; border-radius: 12px; }
+.ix-lamp { display: block; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a1212, #1c0707); }
+#intro.ix-m .ix-lamp { width: 28px; height: 28px; }
+.ix-pod.on .ix-lamp { background: radial-gradient(circle at 35% 30%, #ff8a80, #ff1a12 45%, #a00000); }
+.ix-glow { position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,40,30,.55), transparent); opacity: 0; pointer-events: none; }

@@ -33,7 +33,7 @@ window.Intro = (() => {
   let state = "idle";   // idle | playing | frozen (?introT) | title | exiting | done
   let t0 = 0, pausedMs = 0, hiddenAt = 0, raf = 0, mobile = false, rng = Math.random, perf = null, lastNow = 0;
   const $ = s => el.querySelector(s);
-  let sceneEl, titleEl, kickerEl, h1El, subEl, enterEl, veilEl;
+  let sceneEl, titleEl, kickerEl, h1El, subEl, enterEl, veilEl, lightsEl, ambEl, pods = [], glows = [];
 
   function cleanUrl() {   // limpa ?intro= e #app; os parâmetros de depuração (introT, introSeed, introPerf) ficam
     const q = location.search;
@@ -42,7 +42,20 @@ window.Intro = (() => {
   }
 
   // ---------- desenho do instante t ----------
-  function renderLights(t) {}
+  function renderLights(t) {
+    setS(lightsEl, "opacity", (eOut3(lin(t, TL.GANTRY_IN[0], TL.GANTRY_IN[1])) * (1 - lin(t, 1.75, 1.9))).toFixed(3));
+    setS(lightsEl, "transform", `translate(-50%, ${(-160 * eIn3(lin(t, TL.GANTRY_UP[0], TL.GANTRY_UP[1]))).toFixed(2)}%)`);
+    let n = 0;
+    pods.forEach((pod, k) => {
+      const lit = t >= TL.LAMPS[k] && t < TL.OUT, f = lit ? 1 - lin(t - TL.LAMPS[k], 0, TL.FLARE) : 0;
+      if (lit) n++;
+      if (pod.__on !== lit) { pod.__on = lit; pod.classList.toggle("on", lit); }
+      setS(glows[k], "opacity", lit ? (.55 + .35 * f).toFixed(3) : "0");
+      setS(pod, "transform", `scale(${(1 + .06 * f).toFixed(4)})`);
+    });
+    // reflexo vermelho no ecrã: sobe em degraus suaves (máx. 0,175) e apaga-se no lights out
+    setS(ambEl, "opacity", (t < TL.OUT ? .035 * n : .175 * (1 - lin(t, TL.OUT, TL.OUT + .08))).toFixed(3));
+  }
   function renderRoad(t) {}
   function renderCards(t) {}
   function renderHud(t) {}
@@ -148,6 +161,7 @@ window.Intro = (() => {
     if (app) app.inert = true;
     sceneEl = $("#ixScene"); titleEl = $(".ix-title"); kickerEl = $(".ix-kicker"); h1El = $("h1"); subEl = $(".ix-sub");
     enterEl = $("#ixEnter"); veilEl = $(".ix-veil");
+    lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
 
     enterEl.addEventListener("click", () => exit("enter"));
     $("#ixSkip").addEventListener("click", () => exit("skip"));
