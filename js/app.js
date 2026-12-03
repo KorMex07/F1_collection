@@ -196,29 +196,49 @@ $("chip").addEventListener("click", () => {
   if (!sb) { setState("syncing"); initSync(); return; }
   if (!session) openLogin();
   else if (syncState === "error") syncNow();
-  else if (confirm("Terminar sessão neste dispositivo? As cartas continuam guardadas na nuvem.")) logout();
+  else askBox("Terminar sessão?", "As cartas continuam guardadas na nuvem e neste aparelho.", "Terminar sessão", false, logout);
 });
 window.addEventListener("online", () => { if (session) syncNow(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && session && syncState !== "syncing") syncNow(); });
 
 // ---------- Janelas e avisos ----------
 function modal(inner) {
+  const prev = document.activeElement;
   const m = document.createElement("div");
   m.className = "modal";
-  m.innerHTML = `<div class="box">${inner}</div>`;
-  function close() { m.remove(); document.removeEventListener("keydown", onKey); }
-  function onKey(e) { if (e.key === "Escape") close(); }
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true" tabindex="-1">${inner}<button class="mx" type="button" aria-label="Fechar">${icon("x")}</button></div>`;
+  const box = m.querySelector(".box");
+  const h = box.querySelector("h2"); if (h) { h.id = "mt" + Date.now(); box.setAttribute("aria-labelledby", h.id); }
+  let closing = false;
+  function close() {
+    if (closing) return; closing = true; m.classList.add("closing");
+    document.removeEventListener("keydown", onKey);
+    const done = () => { m.remove(); if (prev && prev.focus && document.contains(prev)) prev.focus({ preventScroll: true }); };
+    if (RM_UI.matches || !box.animate) { done(); return; }
+    box.animate(isSheet() ? [{ transform: "none" }, { transform: "translateY(100%)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.97)" }], { duration: 160, easing: "cubic-bezier(.4,0,1,1)" }).onfinish = done;
+    m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 });
+  }
+  function onKey(e) { if (e.key === "Escape" && topModal() === m) close(); }
   m.addEventListener("click", e => { if (e.target === m) close(); });
+  box.querySelector(".mx").addEventListener("click", close);
   document.addEventListener("keydown", onKey);
   document.body.appendChild(m);
+  if (!RM_UI.matches && box.animate) {
+    box.animate(isSheet() ? [{ transform: "translateY(100%)" }, { transform: "none" }] : [{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: isSheet() ? 280 : 180, easing: "cubic-bezier(.2,.8,.2,1)" });
+    m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+  }
+  (box.querySelector("input:not([type=hidden]),textarea,select,button.primary,button:not(.mx)") || box).focus({ preventScroll: true });
   m.close = close;
   return m;
 }
+const RM_UI = matchMedia("(prefers-reduced-motion: reduce)");
+const isSheet = () => innerWidth < 600;
+const topModal = () => { const all = document.querySelectorAll(".modal:not(.closing)"); return all[all.length - 1] || null; };
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, ic) {
   let t = document.querySelector(".toast");
-  if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
-  t.textContent = msg;
+  if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); document.body.appendChild(t); }
+  t.innerHTML = (ic ? icon(ic) : "") + "<span>" + esc(msg) + "</span>";
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.remove(), 2800);
 }
@@ -233,7 +253,7 @@ function openLogin() {
   m.querySelector("#lf").addEventListener("submit", async e => {
     e.preventDefault();
     const err = m.querySelector("#lerr"); err.textContent = "";
-    try { await login(m.querySelector("#le").value.trim(), m.querySelector("#lp").value); m.close(); toast("Sessão iniciada"); }
+    try { await login(m.querySelector("#le").value.trim(), m.querySelector("#lp").value); m.close(); toast("Sessão iniciada", "login"); }
     catch (ex) { err.textContent = "Não foi possível entrar: " + (ex.message || ex); }
   });
 }
@@ -284,7 +304,7 @@ function openBulk() {
   m.querySelector("#bgo").onclick = () => {
     const total = cur.list.reduce((a, x) => a + x.q, 0);
     for (const { card, q } of cur.list) have.set(card.n, have.get(card.n) + q);
-    save(); render(); m.close(); toast(`✓ ${total} carta${total > 1 ? "s" : ""} adicionada${total > 1 ? "s" : ""}`);
+    save(); render(); m.close(); toast(`${total} carta${total > 1 ? "s" : ""} adicionada${total > 1 ? "s" : ""}`, "check");
   };
 }
 
@@ -374,8 +394,8 @@ function searchCards(q) {
 function openScan() {
   const m = modal(`<h2>Ler carta</h2>
     <p class="hint">Fotografa a carta com boa luz e sem reflexos, de modo a ver o número e o nome. Depois confirmas qual é a carta certa.</p>
-    <div class="row"><label class="btn primary">📷 Fotografar<input type="file" id="sh1" accept="image/*" capture="environment" hidden></label>
-    <label class="btn">Galeria<input type="file" id="sh2" accept="image/*" hidden></label></div>
+    <div class="row"><label class="btn primary">${icon("camera")} Fotografar<input type="file" id="sh1" accept="image/*" capture="environment" hidden></label>
+    <label class="btn">${icon("image")} Galeria<input type="file" id="sh2" accept="image/*" hidden></label></div>
     <p class="hint" id="sst"></p><div id="sres"></div>
     <details id="sraw" hidden><summary>Texto lido (para diagnóstico)</summary><pre id="stxt" style="white-space:pre-wrap;font-size:12px"></pre></details>
     <p class="hint" style="margin-top:14px">Se não encontrar a carta, escreve o número ou o nome do piloto:</p>
@@ -412,7 +432,7 @@ function openScan() {
     const b = e.target.closest("[data-add]"); if (!b) return;
     const c = BYID[compact(b.dataset.add)];
     addCard(c.n, 1);
-    toast(`✓ #${c.n} ${titleOf(c)} (×${have.get(c.n)})`);
+    toast(`#${c.n} ${titleOf(c)} (×${have.get(c.n)})`, "check");
     m.querySelector("#sres").innerHTML = "";
     m.querySelector("#smi").value = "";
     st("Adicionada. Fotografa a seguinte.");
@@ -444,6 +464,7 @@ const CONFIRM_KEY = "turbo-attax-f1-2026-confirm";
 let confirmOn = lsGet(CONFIRM_KEY) !== "0";
 $("cfm").checked = confirmOn;
 $("cfm").addEventListener("change", e => { confirmOn = e.target.checked; lsSet(CONFIRM_KEY, confirmOn ? "1" : "0"); });
+function alertBox(title, msg) { const m = modal(`<h2>${esc(title)}</h2><p class="hint">${esc(msg)}</p><div class="row"><button class="btn primary" id="aok">OK</button></div>`); m.querySelector("#aok").onclick = m.close; }
 function askBox(title, detail, okLabel, isAdd, onOk) {
   const m = modal(`<h2>${esc(title)}</h2><p style="margin:6px 0 4px">${detail}</p>
     <div class="row"><button class="btn ${isAdd ? "ok" : "primary"}" id="ay">${esc(okLabel)}</button><button class="btn" id="an">Cancelar</button></div>`);
@@ -612,7 +633,7 @@ function openHistory() {
       const c = BYID[compact(n)], d = new Date(stamps[n]), lbl = d.toLocaleDateString("pt-PT", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
       if (lbl !== day) { day = lbl; out += `<div class="hday">${esc(lbl)}</div>`; }
       const pad = x => String(x).padStart(2, "0");
-      out += `<div class="hrow"><span class="ht">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="hc"><b>#${esc(c.n)}</b> ${esc(titleOf(c))}<br><span class="hint">${esc(cleanSub(c.sub))}</span></span><span class="hs ${isNew(n) ? "pend" : "done"}">${isNew(n) ? "por pôr" : "✓ na caderneta"}</span></div>`;
+      out += `<div class="hrow"><span class="ht">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="hc"><b>#${esc(c.n)}</b> ${esc(titleOf(c))}<br><span class="hint">${esc(cleanSub(c.sub))}</span></span><span class="hs ${isNew(n) ? "pend" : "done"}">${isNew(n) ? "por pôr" : `${icon("check")} na caderneta`}</span></div>`;
     }
     m.querySelector("#hbody").innerHTML = out;
   };
@@ -692,7 +713,7 @@ $("binder").addEventListener("touchend", e => {
   if (Math.abs(dx) > 60 && Math.abs(dy) < 40) goPage(bpage + (dx < 0 ? 1 : -1) * perView());
 }, { passive: true });
 document.addEventListener("keydown", e => {
-  if (view !== "binder" || document.querySelector(".modal")) return;
+  if (view !== "binder" || topModal()) return;
   if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "")) return;
   if (e.key === "ArrowRight") goPage(bpage + perView());
   else if (e.key === "ArrowLeft") goPage(bpage - perView());
@@ -1137,12 +1158,13 @@ $("file").addEventListener("change", e => {
       const d = JSON.parse(r.result);
       const imported = new Collection(Array.isArray(d) ? d : (d.qty || d.have));
       for (const n of Object.keys(imported.m)) if (!BYID[compact(n)]) delete imported.m[n];
-      if (!confirm(`Importar ${imported.size} cartas diferentes? Isto substitui as marcações atuais.`)) return;
-      const touched = new Set([...Object.keys(have.m), ...Object.keys(imported.m)]);
-      attach(imported);
-      suppressStamp = true; touched.forEach(n => markDirty(n)); suppressStamp = false;
-      pruneStamps(); save(); render();
-    } catch (err) { alert("Ficheiro inválido."); }
+      askBox("Importar cópia?", `Importar ${imported.size} cartas diferentes? Isto substitui as marcações atuais.`, "Importar", false, () => {
+        const touched = new Set([...Object.keys(have.m), ...Object.keys(imported.m)]);
+        attach(imported);
+        suppressStamp = true; touched.forEach(n => markDirty(n)); suppressStamp = false;
+        pruneStamps(); save(); render();
+      });
+    } catch (err) { alertBox("Ficheiro inválido", "Escolhe um ficheiro .json exportado por esta página."); }
   };
   r.readAsText(f);
   e.target.value = "";
