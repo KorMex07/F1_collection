@@ -14,7 +14,7 @@
   try {
     var q = location.search + location.hash;
     if (/[?&]intro=0|#app\b/.test(q)) return;
-    var force = /[?&]intro=1/.test(q);
+    var force = /[?&](intro=1|introT=)/.test(q);
     var pref = localStorage.getItem(K) || "always";
     if (!force && pref === "never") return;
     d.classList.add("intro-on");
@@ -24,16 +24,15 @@
 </script>
 <style>
   #intro { display: none; }
-  html.intro-on #intro { display: block; position: fixed; inset: 0; z-index: 1000; background: linear-gradient(#5fb3ff, #cfe9ff); }
+  html.intro-on #intro { display: block; position: fixed; inset: 0; z-index: 1000; background: #07070a; }
   html.intro-on, html.intro-on body { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="css/app.css?v=20261203i">
-<link rel="stylesheet" href="css/landing.css?v=20261203i">
+<link rel="stylesheet" href="css/app.css?v=20261203j">
+<link rel="stylesheet" href="css/landing.css?v=20261203j">
 </head>
 <body>
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="ixTitle">
-  <div class="ix-sky"><i class="s1"></i><i class="s2"></i></div>
-  <div class="ix-ground" id="ixGround">
+  <div class="ix-scene" id="ixScene" aria-hidden="true">
     <svg viewBox="112 0 1600 1600" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true" focusable="false">
       <defs>
         <pattern id="mow" width="80" height="80" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
@@ -61,24 +60,30 @@
     </svg>
   </div>
   <div class="ix-photo" id="ixPhoto" aria-hidden="true"></div>
-  <div class="ix-layer" data-band="A" style="z-index:2"></div>
-  <div class="ix-layer" data-band="B" style="z-index:3"></div>
-  <div class="ix-layer" data-band="C" style="z-index:4"></div>
-  <div class="ix-layer" data-band="D" style="z-index:5"></div>
-  <div class="ix-layer" data-band="E" style="z-index:6"></div>
-  <div class="ix-speed" style="z-index:7"></div>
-  <div class="ix-title" style="z-index:8">
+  <canvas class="ix-road" id="ixRoad" aria-hidden="true"></canvas>
+  <div class="ix-cards" id="ixCards" aria-hidden="true"></div>
+  <div class="ix-hud" id="ixHud" aria-hidden="true">
+    <div class="ix-rpm" id="ixRpm"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="ix-hud-row"><b class="ix-gear" id="ixGear">1</b><span class="ix-spd"><b id="ixSpd">0</b><small>km/h</small></span></div>
+  </div>
+  <div class="ix-amb" aria-hidden="true"></div>
+  <div class="ix-lights" id="ixLights" aria-hidden="true"><span class="ix-pod"><b class="ix-glow"></b><i class="ix-lamp"></i><i class="ix-lamp"></i></span><span class="ix-pod"><b class="ix-glow"></b><i class="ix-lamp"></i><i class="ix-lamp"></i></span><span class="ix-pod"><b class="ix-glow"></b><i class="ix-lamp"></i><i class="ix-lamp"></i></span><span class="ix-pod"><b class="ix-glow"></b><i class="ix-lamp"></i><i class="ix-lamp"></i></span><span class="ix-pod"><b class="ix-glow"></b><i class="ix-lamp"></i><i class="ix-lamp"></i></span></div>
+  <div class="ix-flash" aria-hidden="true"></div>
+  <div class="ix-flag" aria-hidden="true"></div>
+  <div class="ix-veil" aria-hidden="true"></div>
+  <div class="ix-title">
     <p class="ix-kicker">Formula 1 · Temporada 2026</p>
     <h1 id="ixTitle"><span>Turbo Attax</span><span class="r">F1 2026</span></h1>
     <p class="ix-sub">A minha coleção</p>
     <button class="ix-enter" id="ixEnter" type="button">Entrar <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </div>
+  <a class="ix-credit" id="ixCredit" target="_blank" rel="noopener" hidden></a>
   <button class="ix-skip" id="ixSkip" type="button" aria-label="Saltar introdução">Saltar <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l7 6-7 6z"/><path d="M17 6v12"/></svg></button>
 </div>
 <div id="app">
 <header class="hero">
   <div class="wrap hero-in">
-    <img class="logo" alt="Turbo Attax – Official Formula 1 Trading Card Game" src="assets/logo.webp?v=20261203i">
+    <img class="logo" alt="Turbo Attax – Official Formula 1 Trading Card Game" src="assets/logo.webp?v=20261203j">
     <div class="hero-txt">
       <div class="kicker">Formula 1 · Temporada 2026</div>
       <h1 id="ttl">A minha coleção</h1>
@@ -154,9 +159,9 @@
 <button class="totop" id="totop" aria-label="Voltar ao topo" title="Voltar ao topo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
 
 </div>
-<script src="js/cards.js?v=20261203i"></script>
-<script src="js/icons.js?v=20261203i"></script>
-<script src="js/app.js?v=20261203i"></script>
-<script src="js/landing.js?v=20261203i"></script>
+<script src="js/cards.js?v=20261203j"></script>
+<script src="js/icons.js?v=20261203j"></script>
+<script src="js/app.js?v=20261203j"></script>
+<script src="js/landing.js?v=20261203j"></script>
 </body>
 </html>

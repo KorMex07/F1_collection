@@ -1,24 +1,27 @@
-/* ===== Intro (landing) ===== */
-/* O chão mede 112vw: com o viewBox do SVG centrado na pista, a pista cabe sempre na largura do ecrã
-   (390 px incluído). A relva do SVG sai do enquadramento (overflow visible), por isso não há margens. */
-#intro { --ix-g: 112vw; overflow: hidden; color: #fff; font-family: var(--font); contain: strict; height: 100vh; height: 100dvh; }
-.ix-sky, .ix-layer, .ix-speed { position: absolute; inset: 0; pointer-events: none; }
-.ix-sky i { position: absolute; inset: 0; }
-.ix-sky .s1 { background: radial-gradient(120% 80% at 50% 0%, #e9f6ff 0%, #9fd3ff 45%, #5aa9ec 100%); opacity: 1; }
-.ix-sky .s2 { background: linear-gradient(#8fbfd9, #6f9a7d); opacity: 0; }
+/* ===== Intro de corrida (landing) ===== */
+/* Camadas (z-index): scene 0, photo 1, road 2, cards 3, hud 4, amb 5, lights 6, flash 7, flag 8, veil 9, title 10, credit 11, skip 12 */
+#intro { --ix-g: 112vw; overflow: hidden; color: #fff; font-family: var(--font); contain: strict; height: 100vh; height: 100dvh; background: #07070a; }
+#intro > * { position: absolute; }
+.ix-scene, .ix-photo, .ix-road, .ix-cards, .ix-hud, .ix-amb, .ix-lights, .ix-flash, .ix-flag, .ix-veil { pointer-events: none; }
 
-.ix-ground { position: absolute; left: 50%; top: 50%; width: var(--ix-g); height: var(--ix-g); margin: calc(var(--ix-g) / -2) 0 0 calc(var(--ix-g) / -2); transform-origin: 50% 50%; will-change: transform, opacity; z-index: 1; }
-.ix-ground { opacity: 0; transform: scale(.08); }
-.ix-ground svg, .ix-ground img { display: block; }
-.ix-ground svg { overflow: visible; }
+/* fundo do título: ilustração de Silverstone. O quadrado mede 112vw e a pista cabe sempre na largura do ecrã (390 px incluído);
+   a relva do SVG sai do enquadramento (overflow visible), por isso não há margens. */
+.ix-scene { z-index: 0; left: 50%; top: 50%; width: var(--ix-g); height: var(--ix-g); margin: calc(var(--ix-g) / -2) 0 0 calc(var(--ix-g) / -2); opacity: 0; will-change: transform, opacity; }
+.ix-scene svg { display: block; overflow: visible; }
+.ix-photo { z-index: 1; inset: 0; opacity: 0; background-size: cover; background-position: 50% 50%; }
+.ix-road { z-index: 2; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
+.ix-cards { z-index: 3; inset: 0; }
+.ix-hud { z-index: 4; opacity: 0; }
+.ix-amb { z-index: 5; inset: 0; opacity: 0; background: radial-gradient(70% 55% at 50% 22%, #e10600, transparent 70%); }
+.ix-lights { z-index: 6; opacity: 0; }
+.ix-flash { z-index: 7; inset: 0; background: #fff; opacity: 0; }
+.ix-flag { z-index: 8; transform: translateX(-240vw); }
+.ix-veil { z-index: 9; inset: 0; opacity: 0;
+  background: radial-gradient(60% 50% at 50% 50%, rgba(0,0,0,.6), rgba(0,0,0,0) 70%), linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 40%, rgba(0,0,0,.45)); }
+.ix-credit { z-index: 11; left: max(14px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); font-size: 11px; color: rgba(255,255,255,.72); text-decoration: none; text-shadow: 0 1px 3px rgba(0,0,0,.7); padding: 4px 2px; }
+.ix-credit[hidden] { display: none; }
 
-/* cena final sem animação (Fase 3) e versão para movimento reduzido (Fase 4) */
-html.intro-static #intro { background: #2f7a35; }
-html.intro-static .ix-sky .s1, html.intro-static .ix-sky .s2 { opacity: 0; }
-html.intro-static .ix-ground { transform: none; opacity: 1; }
-
-.ix-title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-.ix-title::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 50% at 50% 50%, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); }
+.ix-title { z-index: 10; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 .ix-kicker { margin: 0; font-size: var(--fs-xs); letter-spacing: .22em; text-transform: uppercase; color: #ffb3ad; font-weight: 700; }
 #intro h1 { margin: 6px 0 0; font: 900 italic clamp(44px, 11vw, 120px)/.92 var(--font); text-transform: uppercase; letter-spacing: -0.02em; text-shadow: 0 6px 30px rgba(0,0,0,.55); }
 #intro h1 span { display: block; }
@@ -29,63 +32,16 @@ html.intro-static .ix-ground { transform: none; opacity: 1; }
 .ix-enter:hover { background: var(--accent-hi); }
 .ix-enter:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-.ix-skip { position: absolute; z-index: 10; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); height: 38px; padding: 0 14px; display: inline-flex; gap: 6px; align-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: var(--r-pill); background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font: 600 14px var(--font); cursor: pointer; }
+.ix-skip { z-index: 12; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); height: 38px; padding: 0 14px; display: inline-flex; gap: 6px; align-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: var(--r-pill); background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font: 600 14px var(--font); cursor: pointer; }
 .ix-skip:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-/* ===== Queda livre (Fase 4) ===== */
-#intro { --cw: 200px; --clw: 900px; }
-#intro.ix-m { --cw: 150px; --clw: 600px; }
-.ix-cloud, .ix-card { position: absolute; left: 50%; top: 50%; opacity: 0; will-change: transform, opacity; }
-.ix-cloud {
-  width: var(--clw); height: calc(var(--clw) * .4667); margin: calc(var(--clw) * -.2333) 0 0 calc(var(--clw) * -.5);
-  background:
-    radial-gradient(closest-side at 30% 58%, rgba(255,255,255,.95), rgba(255,255,255,0)),
-    radial-gradient(closest-side at 55% 42%, rgba(255,255,255,.92), rgba(255,255,255,0)),
-    radial-gradient(closest-side at 76% 60%, rgba(255,255,255,.88), rgba(255,255,255,0)),
-    radial-gradient(closest-side at 50% 82%, rgba(205,225,242,.55), rgba(205,225,242,0));
-}
-.ix-layer[data-band="B"], .ix-layer[data-band="D"] { perspective: 900px; -webkit-perspective: 900px; }
-.ix-card { width: var(--cw); height: calc(var(--cw) * 1.3968); margin: calc(var(--cw) * -.6984) 0 0 calc(var(--cw) * -.5); transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
-.ix-card .f, .ix-card .b { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.ix-card .f { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: calc(var(--cw) * .06); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.35); text-shadow: 0 1px 3px rgba(0,0,0,.6);
-  background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,0) 35%, rgba(0,0,0,.65)), var(--ac, #e10600); }
-.ix-card .f img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ix-card .band { position: absolute; inset: 0; background: rgba(255,255,255,.18); clip-path: polygon(0 18%, 100% 4%, 100% 12%, 0 26%); }
-.ix-card .n { position: absolute; top: calc(var(--cw) * .05); left: calc(var(--cw) * .05); padding: 1px 8px; border-radius: var(--r-pill); background: rgba(0,0,0,.6); font: 800 calc(var(--cw) * .065) var(--font); }
-.ix-card .nm { font: 900 italic calc(var(--cw) * .085)/1 var(--font); text-transform: uppercase; }
-.ix-card .sb { font-size: calc(var(--cw) * .045); text-transform: uppercase; letter-spacing: .05em; opacity: .8; }
-.ix-card .b { transform: rotateY(180deg); display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.35);
-  background: repeating-linear-gradient(135deg, #b80500 0 14px, #e10600 14px 28px); }
-.ix-card .b span { padding: 4px 14px; border-radius: var(--r-pill); background: #000; color: rgba(255,255,255,.85); font: 900 italic calc(var(--cw) * .17) var(--font); }
-/* desfoque ligeiro só no computador e só na faixa B; fixo e nas faces (um filter no elemento 3D achataria o verso) */
-#intro:not(.ix-m) .ix-layer[data-band="B"] .ix-card .f, #intro:not(.ix-m) .ix-layer[data-band="B"] .ix-card .b { filter: blur(1.2px); }
 
-.ix-speed { inset: -25%; opacity: 0;
-  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.07) 0 1.2deg, rgba(255,255,255,0) 1.2deg 9deg);
-  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 70%); mask: radial-gradient(circle at 50% 50%, transparent 22%, #000 70%); }
-#intro.ix-falling .ix-speed { animation: ixSpin 4.6s linear both; }
-@keyframes ixSpin { to { transform: rotate(8deg); } }
-
-/* o título só aparece quando a queda acaba (o JS põe .ix-shown e anima cada elemento) */
+/* O título é controlado pela linha temporal (JS): tudo escondido até começar */
 .ix-title { pointer-events: none; }
 .ix-title > * { opacity: 0; }
-.ix-title::before { opacity: 0; transition: opacity var(--dur-4) var(--ease-out); }
 #intro.ix-shown .ix-title { pointer-events: auto; }
-#intro.ix-shown .ix-title > * { opacity: 1; }
-#intro.ix-shown .ix-title::before { opacity: 1; }
-
 /* foco programático no título depois de sair da intro: não é um controlo, sem anel */
 #ttl:focus { outline: none; }
 
-/* ===== Foto de fundo (cena final, vista elevada) ===== */
-/* surge por baixo das nuvens durante a queda; o JS aproxima-a e inclina-a ligeiramente (um só movimento) */
-.ix-photo { position: absolute; inset: 0; z-index: 1; opacity: 0; will-change: transform, opacity; pointer-events: none;
-  background-color: #1b1b20; background-size: cover; background-repeat: no-repeat; background-position: 48% 50%; }
-.ix-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,0) 35%, rgba(0,0,0,.4)); }
-#intro.ix-photo-on { background: #1b1b20; }
-/* cena estática com foto: sem o circuito SVG */
-html.intro-static #intro.ix-photo-on .ix-ground { display: none; }
-html.intro-static #intro.ix-photo-on .ix-photo { opacity: 1; transform: scale(1.12); }
-/* imagem real da carta, por cima da carta desenhada (que fica como alternativa) */
-.ix-card .f img { opacity: 0; transition: opacity .25s ease-out; }
-.ix-card .f img.on { opacity: 1; }
+/* movimento reduzido ou falha: o JS desenha o instante final; isto só garante o fundo */
+html.intro-static #intro { background: #07070a; }
