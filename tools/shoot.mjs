@@ -1,6 +1,7 @@
 // Capturas e medições da intro. Uso: tools/node.sh tools/shoot.mjs [opções]
 //   --t 0.8,1.5   instantes (s) com ?introT      --sizes 390x844x2,1200x800x1   --seed 1
 //   --app         captura a app (?intro=0)       --seen   testa a regra "já vi" da sessão
+//   --sweep       captura a varredura de saída (clicar em Entrar)
 //   --rm          movimento reduzido             --perf   mede os intervalos entre frames
 //   --out tools/shots
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -29,6 +30,14 @@ for (const s of sizes) {
       await go(b, URL0 + "?intro=0", 2500);
       console.log("  scrollWidth/innerWidth:", await b.evalJs("document.documentElement.scrollWidth + '/' + innerWidth"));
       await png(b, `${s.w}-app.png`);
+    } else if (opt("sweep", false)) {
+      await go(b, URL0 + `?introT=5&introSeed=${seed}`, 400);
+      try { await b.evalJs("window.__introReady", true); } catch (e) {}
+      await b.evalJs("document.getElementById('ixEnter').click()");
+      let prev = 0;
+      for (const ms of [150, 450, 900]) { await sleep(ms - prev); prev = ms; await png(b, `${s.w}-sweep-${ms}.png`); }
+      await sleep(1000);
+      console.log("  depois da varredura:", await b.evalJs("JSON.stringify({intro: !!document.getElementById('intro'), sweep: !!document.querySelector('.ix-sweep'), inert: document.getElementById('app').inert, on: document.documentElement.classList.contains('intro-on')})"));
     } else if (opt("seen", false)) {
       await go(b, URL0 + `?introSeed=${seed}`, 400);
       await go(b, URL0, 600);

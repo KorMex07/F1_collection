@@ -325,12 +325,18 @@ window.Intro = (() => {
   }
   // o foco vai depois do mousedown, que de outro modo o tiraria do botão
   const seekEnd = () => { if (state === "playing") { toTitle(); setTimeout(focusEnter, 30); } };
-  function staticTitle() {   // título logo, sem animação (movimento reduzido ou falha)
+  function staticTitle(photoP) {   // título logo, sem animação (movimento reduzido, intro já vista nesta sessão, ou falha)
     cancelAnimationFrame(raf);
     root.classList.add("intro-static");
-    state = "title"; render(TL.END); freeHeavy();
-    if (el.animate) { try { titleEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" }); } catch (e) {} }
-    focusEnter();
+    state = "title"; freeHeavy();
+    const show = () => {
+      if (state !== "title") return;
+      render(TL.END);
+      if (el.animate) { try { titleEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" }); } catch (e) {} }
+      focusEnter();
+    };
+    // espera um instante pela foto (se houver) para o título não aparecer primeiro sobre a ilustração e trocar depois
+    if (photoP && !photoReady) Promise.race([photoP, new Promise(r => setTimeout(r, 300))]).then(show); else show();
   }
   function onVisibility() {
     if (state !== "playing") return;
@@ -339,40 +345,54 @@ window.Intro = (() => {
   }
 
   // ---------- saída ----------
-  // A intro desvanece e cresce ligeiramente e a app aparece por baixo.
-  // No #app anima-se SÓ a opacidade: um transform no #app partiria o position: sticky/fixed.
+  // Do título, a saída é uma varredura axadrezada (quadrados que crescem e depois desaparecem, como o .checker do cabeçalho).
+  // Com movimento reduzido, ou a meio da animação, é um fade curto. Nunca se anima um transform no #app (partiria o sticky/fixed).
+  const SWEEP_EASE_IN = "cubic-bezier(.2,.8,.2,1)", SWEEP_EASE_OUT = "cubic-bezier(.4,0,1,1)";
   function exit(mode) {
     if (state === "exiting" || state === "done") return;
+    const wasTitle = state === "title";
     state = "exiting";
     cancelAnimationFrame(raf);
     document.removeEventListener("visibilitychange", onVisibility);
-    const app = document.getElementById("app");
-    if (app) app.inert = false;
-    let cleaned = false;
-    const cleanup = () => {
-      if (cleaned) return; cleaned = true; state = "done";
+    window.removeEventListener("resize", resize);
+    let sw = null, cleaned = false;
+    const release = () => {   // a app fica livre e a intro sai do DOM (a varredura, se houver, ainda tapa tudo)
+      const app = document.getElementById("app");
+      if (app) app.inert = false;
       el.remove();
-      root.classList.remove("intro-on", "intro-static");
+      root.classList.remove("intro-on", "intro-static", "intro-title");
       window.scrollTo(0, 0);
+    };
+    const finish = () => {
+      if (cleaned) return; cleaned = true; state = "done";
+      if (sw) sw.remove();
+      if (document.getElementById("intro")) release();
       const ttl = document.getElementById("ttl");
       if (ttl) { ttl.setAttribute("tabindex", "-1"); ttl.focus({ preventScroll: true }); }
     };
-    if (!el.animate) { cleanup(); return; }
-    let a;
-    if (RM.matches) {
-      a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" });
-    } else {
-      const E = "cubic-bezier(.4,0,.2,1)";
-      a = el.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.06)" }], { duration: 520, easing: E, fill: "forwards" });
-      titleEl.animate([{ transform: "none" }, { transform: "translateY(-24px)" }], { duration: 520, easing: E, fill: "forwards" });
-      if (app) {
-        app.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, delay: 80, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" });
-        const hero = app.querySelector(".hero");
-        if (hero) hero.animate([{ transform: "translateY(12px)" }, { transform: "none" }], { duration: 520, delay: 80, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" });
-      }
+    setTimeout(finish, 1500);   // rede de segurança (por exemplo, separador em segundo plano)
+    if (!el.animate) { finish(); return; }
+    if (RM.matches || !wasTitle) {
+      const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: RM.matches ? 150 : 220, fill: "forwards" });
+      a.onfinish = a.oncancel = () => { release(); finish(); };
+      const app = document.getElementById("app");
+      if (app) { app.inert = false; if (!RM.matches) app.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: "backwards" }); }
+      return;
     }
-    a.onfinish = cleanup; a.oncancel = cleanup;
-    setTimeout(cleanup, 1000);   // rede de segurança (por exemplo, separador em segundo plano)
+    try {
+      const Wd = innerWidth, Hd = innerHeight, cell = Math.max(mobile ? 56 : 72, Math.ceil(Math.sqrt(Wd * Hd / 260)));
+      const cols = Math.ceil(Wd / cell), rows = Math.ceil(Hd / cell), span = Math.max(1, rows + cols - 2);
+      sw = document.createElement("div");
+      sw.className = "ix-sweep"; sw.setAttribute("aria-hidden", "true");
+      sw.style.gridTemplateColumns = `repeat(${cols}, ${cell}px)`; sw.style.gridAutoRows = cell + "px";
+      const tiles = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const i = document.createElement("i"); i.className = (r + c) % 2 ? "a" : "b"; i.__d = (r + c) / span * 200; tiles.push(i); sw.appendChild(i);
+      }
+      document.body.appendChild(sw);
+      const run = (from, to, ease) => Promise.all(tiles.map(i => i.animate([{ transform: `scale(${from})` }, { transform: `scale(${to})` }], { duration: 180, delay: i.__d, easing: ease, fill: "both" }).finished));
+      run(0, 1, SWEEP_EASE_IN).then(() => { release(); return run(1, 0, SWEEP_EASE_OUT); }).then(finish).catch(finish);
+    } catch (e) { finish(); }
   }
 
   // foto opcional de fundo do título: só se usa se já estiver descodificada quando a cena aparece
@@ -412,10 +432,13 @@ window.Intro = (() => {
     mobile = innerWidth < 640 || (navigator.hardwareConcurrency || 8) <= 4;
     el.classList.toggle("ix-m", mobile);
     try {
-      initRoad();
       const photoP = loadPhoto();
-      if (!RM.matches) buildCards();
-      if (qs.has("introT")) {   // depuração: congela a intro nesse instante e não arranca a animação
+      const debug = qs.has("introT");
+      // título logo, sem animação: movimento reduzido, sem WAAPI, ou intro completa já vista nesta sessão (classe posta pelo <head>)
+      if (!debug && (RM.matches || !el.animate || root.classList.contains("intro-title"))) { staticTitle(photoP); return; }
+      initRoad();
+      buildCards();
+      if (debug) {   // depuração: congela a intro nesse instante e não arranca a animação
         const T = clamp(Number(qs.get("introT")) || 0, 0, TL.END);
         state = T >= TL.END ? "title" : "frozen";
         render(T);
@@ -423,7 +446,7 @@ window.Intro = (() => {
         if (state === "title") focusEnter();
         return;
       }
-      if (RM.matches || !el.animate) { staticTitle(); return; }
+      try { sessionStorage.setItem(SEEN_K, "1"); } catch (e) {}   // a partir daqui, nesta sessão só se mostra o título
       if (qs.has("introPerf")) { perf = window.__introFrames = []; cost = window.__introCost = []; }
       state = "playing";
       render(0);
@@ -434,7 +457,7 @@ window.Intro = (() => {
     } catch (e) { staticTitle(); }
   }
   // preferência: "always" (por omissão) ou "never"; lida também pelo script do <head>
-  const PREF_K = "turbo-attax-f1-2026-intro";
+  const PREF_K = "turbo-attax-f1-2026-intro", SEEN_K = PREF_K + "-seen";
   function getPref() { try { return localStorage.getItem(PREF_K) === "never" ? "never" : "always"; } catch (e) { return "always"; } }
   function setPref(v) { try { localStorage.setItem(PREF_K, v === "never" ? "never" : "always"); } catch (e) {} }
   start();
