@@ -44,7 +44,7 @@ window.Intro = (() => {
   let state = "idle";   // idle | playing | frozen (?introT) | title | exiting | done
   let t0 = 0, pausedMs = 0, hiddenAt = 0, raf = 0, mobile = false, rng = Math.random, perf = null, cost = [], lastNow = 0;
   const $ = s => el.querySelector(s);
-  let cards = [], cardsEl, roadEl, ctx, W = 0, H = 0, K = 1, HZ0 = 0, dpr = 1, DRAW = 70, N_LINES = 12, skyGrad, treePath, treeData = [], lineAng = [], roadFreed = false;
+  let hudEl, spdEl, gearEl, ledEls = [], cards = [], cardsEl, roadEl, ctx, W = 0, H = 0, K = 1, HZ0 = 0, dpr = 1, DRAW = 70, N_LINES = 12, skyGrad, treePath, treeData = [], lineAng = [], roadFreed = false;
   let sceneEl, titleEl, kickerEl, h1El, subEl, enterEl, veilEl, lightsEl, ambEl, pods = [], glows = [];
 
   function cleanUrl() {   // limpa ?intro= e #app; os parâmetros de depuração (introT, introSeed, introPerf) ficam
@@ -209,7 +209,30 @@ window.Intro = (() => {
       setS(c.el, "transform", `translate3d(${(x - 100).toFixed(1)}px,${(y - 279).toFixed(1)}px,0) scale(${k.toFixed(4)}) rotate(${(-3 * c.side)}deg)`);
     }
   }
-  function renderHud(t) {}
+  // ---------- painel (HUD) ----------
+  const GEARS = [0, 95, 135, 170, 205, 240, 270, 298, 322];   // limites de km/h de cada mudança (o último é o topo da 8.ª)
+  let hudKmh = -1, hudGear = 0, hudLeds = -1;
+  function renderHud(t) {
+    if (t >= TL.SWAP) { setS(hudEl, "display", "none"); return; }
+    const a = eOut3(lin(t, TL.HUD_IN[0], TL.HUD_IN[1])), op = a * (1 - lin(t, TL.HUD_OUT[0], TL.HUD_OUT[1]));
+    setS(hudEl, "opacity", op.toFixed(3));
+    if (op <= 0) return;
+    const sf = speedAt(t) / VMAX;   // metade da vibração da câmara
+    const sx = .8 * sf * Math.sin(t * 71.3) * Math.cos(t * 43.1), sy = .6 * sf * Math.sin(t * 57.7);
+    setS(hudEl, "transform", `translate3d(calc(-50% + ${sx.toFixed(2)}px), ${(20 * (1 - a) + sy).toFixed(2)}px, 0)`);
+    const kmh = Math.round(KMH_MAX * speedAt(t) / VMAX);
+    if (kmh === hudKmh) return;
+    hudKmh = kmh;
+    let g = 0; for (const lim of GEARS.slice(0, 8)) if (lim <= kmh) g++;
+    g = Math.max(1, g);
+    const frac = (kmh - GEARS[g - 1]) / (GEARS[g] - GEARS[g - 1]), leds = clamp(Math.ceil(frac * 15), 1, 15);
+    spdEl.textContent = kmh;
+    if (g !== hudGear) { hudGear = g; gearEl.textContent = g; }
+    if (leds !== hudLeds) {
+      for (let i = 0; i < 15; i++) { const on = i < leds; if (ledEls[i].__on !== on) { ledEls[i].__on = on; ledEls[i].classList.toggle("on", on); } }
+      hudLeds = leds;
+    }
+  }
   function renderFinish(t) {}
   function renderScene(t) {
     if (t < TL.SWAP) { setS(sceneEl, "opacity", "0"); return; }
@@ -319,7 +342,7 @@ window.Intro = (() => {
     if (app) app.inert = true;
     sceneEl = $("#ixScene"); titleEl = $(".ix-title"); kickerEl = $(".ix-kicker"); h1El = $("h1"); subEl = $(".ix-sub");
     enterEl = $("#ixEnter"); veilEl = $(".ix-veil");
-    roadEl = $("#ixRoad"); cardsEl = $("#ixCards"); lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
+    hudEl = $("#ixHud"); spdEl = $("#ixSpd"); gearEl = $("#ixGear"); ledEls = [...el.querySelectorAll("#ixRpm i")]; roadEl = $("#ixRoad"); cardsEl = $("#ixCards"); lightsEl = $("#ixLights"); ambEl = $(".ix-amb"); pods = [...el.querySelectorAll(".ix-pod")]; glows = pods.map(q => q.querySelector(".ix-glow"));
 
     enterEl.addEventListener("click", () => exit("enter"));
     $("#ixSkip").addEventListener("click", () => exit("skip"));
