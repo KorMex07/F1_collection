@@ -77,15 +77,15 @@ html.intro-static .ix-ground { transform: none; opacity: 1; }
 /* foco programático no título depois de sair da intro: não é um controlo, sem anel */
 #ttl:focus { outline: none; }
 
-/* ===== Foto de fundo (Spa-Francorchamps) ===== */
-/* começa fora do ecrã, por cima; o JS faz descer a foto enquanto o chão escorrega para baixo (câmara a levantar) */
-.ix-photo { position: absolute; inset: 0; z-index: 1; transform: translate3d(0,-100%,0); transform-origin: 50% 100%; will-change: transform; pointer-events: none;
-  background-color: #1b2a22; background-size: cover; background-repeat: no-repeat; background-position: 58% 50%; }
-.ix-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.3), rgba(0,0,0,.05) 38%, rgba(0,0,0,.5)); }
-#intro.ix-photo-on { background: #26402b; }
+/* ===== Foto de fundo (cena final, vista elevada) ===== */
+/* surge por baixo das nuvens durante a queda; o JS aproxima-a e inclina-a ligeiramente (um só movimento) */
+.ix-photo { position: absolute; inset: 0; z-index: 1; opacity: 0; will-change: transform, opacity; pointer-events: none;
+  background-color: #1b1b20; background-size: cover; background-repeat: no-repeat; background-position: 48% 50%; }
+.ix-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,0) 35%, rgba(0,0,0,.4)); }
+#intro.ix-photo-on { background: #1b1b20; }
 /* cena estática com foto: sem o circuito SVG */
 html.intro-static #intro.ix-photo-on .ix-ground { display: none; }
-html.intro-static #intro.ix-photo-on .ix-photo { transform: none; }
+html.intro-static #intro.ix-photo-on .ix-photo { opacity: 1; transform: scale(1.12); }
 /* imagem real da carta, por cima da carta desenhada (que fica como alternativa) */
 .ix-card .f img { opacity: 0; transition: opacity .25s ease-out; }
 .ix-card .f img.on { opacity: 1; }

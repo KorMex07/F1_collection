@@ -4,13 +4,13 @@ window.Intro = (() => {
   const RM = matchMedia("(prefers-reduced-motion: reduce)");
   // Foto de fundo do título (vazio = circuito desenhado em SVG) e fotos das cartas (vazio = cartas desenhadas).
   // A lista de cartas é escrita por tools/intro_cards.py a partir da pasta img/.
-  const INTRO_PHOTO = "assets/intro/F1-Belgian-Spa-Francorchamps-.jpg", INTRO_PHOTO_POS = "58% 50%";
+  const INTRO_PHOTO = "assets/intro/f55405c54d4377d03cb6fdddb9e1f554.jpg", INTRO_PHOTO_POS = "48% 50%";
   // intro-cards:begin
   const INTRO_CARD_IMAGES = ["img/10-years-of-f2-most-successful.jpg", "img/100-club-legend.jpg", "img/100-club.jpg", "img/2025-f1-sprint-superstars.jpg", "img/2026-f1-car.jpg", "img/2026-f1-dynamic-duos.jpg", "img/2026-f1-hero.jpg", "img/2026-f1-team-principals.jpg", "img/black-edge.jpg", "img/black-gold-limited-edition.jpg", "img/champions.jpg", "img/diamond-infinity.jpg", "img/drivercore.jpg", "img/epic-moments.jpg", "img/f1-gold.jpg", "img/f1-team-logos.jpg", "img/f1-turbo-attax-legacy.jpg", "img/f2-one-to-watch.jpg", "img/greats-of-the-grid.jpg", "img/guardians-of-the-grid.jpg", "img/la-monumental.jpg", "img/legends-of-the-grid.jpg", "img/lightning-lids.jpg", "img/limited-editions.jpg", "img/manufactured-relics.jpg", "img/night-shift.jpg", "img/power-in-numbers.jpg", "img/raceday-relics.jpg", "img/signature-style.jpg", "img/speed-silhouettes.jpg", "img/strategy-card.jpg", "img/sunshine-state.jpg", "img/technical-drawing.jpg", "img/the-winning-formula.jpg", "img/turbo-chrome.jpg"];
   // intro-cards:end
 
   // Modelo da queda: a câmara desce de H0 para H1; um objeto à altitude a tem escala F / (H - a)
-  const F = 120, H0 = 1500, H1 = 120, NEAR = 30, FALL_MS = 4600, LIFT_MS = 1700;   // LIFT: a câmara levanta a cabeça (só com foto)
+  const F = 120, H0 = 1500, H1 = 120, NEAR = 30, FALL_MS = 4600, FALL_PHOTO_MS = 5600;   // com foto a queda é um pouco mais longa e termina devagar
   const BANDS = [   // altitudes e número de objetos [computador, telemóvel]
     { id: "A", cloud: true,  a: [250, 450],   n: [4, 3] },
     { id: "B", cloud: false, a: [450, 700],   n: [6, 4] },
@@ -27,7 +27,7 @@ window.Intro = (() => {
   }
 
   let done = false, landed = false, objs = [], raf = 0, t0 = 0, pausedMs = 0, hiddenAt = 0;
-  let ground, s1, s2, speed, photoEl, photoReady = false, photoDecided = false, usePhoto = false, titleShown = false, vh = 0;
+  let ground, s1, s2, speed, photoEl, photoReady = false, photoDecided = false, usePhoto = false, titleShown = false, dur = FALL_MS;
 
   function cleanUrl() {
     if (/[?&]intro=|#app/.test(location.search + location.hash)) history.replaceState(null, "", location.pathname);
@@ -142,10 +142,10 @@ window.Intro = (() => {
   }
   // Só se carregam as imagens que aparecem logo (faixa D); a animação espera por elas, no máximo 700 ms.
   // As da faixa B só começam a carregar quando a queda arranca (só aparecem ao fim de ~1,5 s).
-  function loadFirst(lazy) {
+  function loadFirst(lazy, extra) {
     const first = lazy.filter(x => x.band === "D");
     first.forEach(x => { x.im.src = x.src; });
-    const ready = Promise.all(first.map(x => (x.im.decode ? x.im.decode() : Promise.resolve()).catch(() => {})));
+    const ready = Promise.all(first.map(x => (x.im.decode ? x.im.decode() : Promise.resolve()).catch(() => {})).concat(extra));
     return Promise.race([ready, new Promise(r => setTimeout(r, 700))]);
   }
 
@@ -153,25 +153,24 @@ window.Intro = (() => {
   function frame(now) {
     if (landed) return;
     if (!t0) t0 = now;
-    const ms = now - t0 - pausedMs, p = clamp(ms / FALL_MS), t = ms / 1000;
+    const ms = now - t0 - pausedMs, p = clamp(ms / dur), t = ms / 1000;
     const H = H1 + (H0 - H1) * (1 - fall(p));
-    if (!photoDecided && p >= .85) {   // a foto só entra se já estiver carregada e descodificada; senão fica o circuito SVG
-      photoDecided = true; usePhoto = photoReady; vh = innerHeight;
-      if (usePhoto) el.classList.add("ix-photo-on");
+    if (!photoDecided) {   // decidido no primeiro frame: a foto só é usada se já estiver carregada e descodificada
+      photoDecided = true; usePhoto = photoReady;
+      if (usePhoto) { dur = FALL_PHOTO_MS; el.classList.add("ix-photo-on"); }
     }
-    const q = usePhoto ? clamp((ms - FALL_MS) / LIFT_MS) : 0;
-    if (q > 0) {
-      // levantar a cabeça: o chão (visto de cima) escorrega para baixo e a paisagem entra por cima, como um movimento de câmara para cima
-      const e = q < .5 ? 4 * q ** 3 : 1 - (-2 * q + 2) ** 3 / 2, D = vh * e;
-      ground.style.transform = `translate3d(0,${D.toFixed(1)}px,0) scale(${(1 + .18 * e).toFixed(4)})`;
-      photoEl.style.transform = `translate3d(0,${(D - vh).toFixed(1)}px,0) scale(${(1 + .1 * (1 - lin(q, .15, 1)) ** 2).toFixed(4)})`;
-      if (q > .8 && !titleShown) showTitle(false);
+    if (usePhoto) {
+      // um só movimento: a foto surge por baixo das nuvens e a câmara aproxima-se e levanta ligeiramente o olhar até parar
+      const e = 1 - (1 - lin(p, .35, 1)) ** 3, s = 1.05 + .07 * e, m = (s - 1) / 2 * innerHeight;
+      photoEl.style.opacity = lin(p, .38, .78).toFixed(3);
+      photoEl.style.transform = `translate3d(0,${(m * .85 * (2 * e - 1)).toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+      if (p > .86) showTitle(false);
     } else {
       ground.style.transform = `scale(${(F / H).toFixed(4)})`;
+      ground.style.opacity = lin(p, .12, .45).toFixed(3);
     }
-    ground.style.opacity = lin(p, .12, .45).toFixed(3);
-    s1.style.opacity = (1 - lin(p, .35, .7)).toFixed(3);
-    s2.style.opacity = (lin(p, .35, .6) * (1 - lin(p, .7, .9))).toFixed(3);
+    s1.style.opacity = usePhoto ? "1" : (1 - lin(p, .35, .7)).toFixed(3);
+    s2.style.opacity = usePhoto ? "0" : (lin(p, .35, .6) * (1 - lin(p, .7, .9))).toFixed(3);
     speed.style.opacity = (lin(p, .25, .55) * (1 - lin(p, .82, .94)) * .55).toFixed(3);
     for (const o of objs) {
       if (o.gone) continue;
@@ -182,7 +181,7 @@ window.Intro = (() => {
       o.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)}) rotate(${(o.r0 + o.vr * t).toFixed(1)}deg)` +
         (o.card ? ` rotateX(${(o.rx0 + o.vrx * t).toFixed(1)}deg) rotateY(${(o.ry0 + o.vry * t).toFixed(1)}deg)` : "");
     }
-    if ((usePhoto ? q : p) < 1) raf = requestAnimationFrame(frame); else land();
+    if (p < 1) raf = requestAnimationFrame(frame); else land();
   }
   function onVisibility() {
     if (done || landed) return;
@@ -230,10 +229,10 @@ window.Intro = (() => {
 
   // carrega e descodifica a foto antes de a mostrar (descodificar durante a queda faria saltar frames)
   function loadPhoto() {
-    if (!INTRO_PHOTO) return;
+    if (!INTRO_PHOTO) return Promise.resolve();
     const im = new Image();
     im.src = INTRO_PHOTO;
-    (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => {
+    return (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => {
       photoEl.style.backgroundImage = `url("${INTRO_PHOTO}")`;
       photoEl.style.backgroundPosition = INTRO_PHOTO_POS;
       photoReady = true;
@@ -251,7 +250,7 @@ window.Intro = (() => {
     document.addEventListener("keydown", e => { if (!done && e.key === "Escape") exit("skip"); });
 
     ground = document.getElementById("ixGround"); photoEl = document.getElementById("ixPhoto");
-    loadPhoto();
+    const photoP = loadPhoto();
     s1 = el.querySelector(".ix-sky .s1"); s2 = el.querySelector(".ix-sky .s2"); speed = el.querySelector(".ix-speed");
     el.classList.add("ix-falling");
     if (RM.matches || !el.animate) { staticScene(); return; }
@@ -259,7 +258,7 @@ window.Intro = (() => {
       const mobile = innerWidth < 640 || (navigator.hardwareConcurrency || 8) <= 4;
       el.classList.toggle("ix-m", mobile);
       const lazy = build(mobile);
-      loadFirst(lazy).then(() => {
+      loadFirst(lazy, [photoP]).then(() => {
         if (done || landed) return;
         lazy.forEach(x => { if (!x.im.src) x.im.src = x.src; });
         document.addEventListener("visibilitychange", onVisibility);
