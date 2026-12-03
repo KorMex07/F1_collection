@@ -720,24 +720,24 @@ function render() {
       : `<span class="thumb ph" data-slug="${slug}" data-alt="${esc(title)}"></span>`;
     html += `<details data-s="${esc(g.sub)}" style="--ac:${GROUP_COLOR(g.sub)}"${closed.has(g.sub) ? "" : " open"}><summary>
       ${thumb}
-      <span class="st"><span class="stn">${esc(title)}<small>${esc(first)}–${esc(last)}</small></span>
+      <span class="st"><span class="stn">${esc(title)}</span><small class="rng">${esc(first)}–${esc(last)}</small>
         <span class="mp"><i style="width:${(got / g.all.length * 100).toFixed(1)}%"></i></span></span>
       ${info ? `<span class="tag">${esc(info)}</span>` : ""}
-      <span class="cnt${got === g.all.length ? " done" : ""}">${got}/${g.all.length}</span>
-      <button class="mini" data-act="all" data-s="${esc(g.sub)}">Marcar todas</button>
-      <button class="mini" data-act="none" data-s="${esc(g.sub)}">Limpar</button>
+      <span class="cnt${got === g.all.length ? " done" : ""}">${got === g.all.length ? icon("check") : ""}${got}/${g.all.length}</span>
+      <span class="sacts"><button class="mini" data-act="all" data-s="${esc(g.sub)}" aria-label="Marcar todas" title="Marcar todas">${icon("check-all")}</button><button class="mini" data-act="none" data-s="${esc(g.sub)}" aria-label="Limpar série" title="Limpar série">${icon("eraser")}</button></span>
+      <span class="chev" aria-hidden="true">${icon("chev-down")}</span>
     </summary><div class="grid">`;
     for (const c of g.shown) {
       const q = have.get(c.n);
       const cs = viewing && state.cmp ? cmpState(c.n) : "";
       const ts = viewing && state.f === "get" ? (tradeSel.has(c.n) ? " tsel sel" : " tsel") : "";
-      html += `<div class="c${q ? " have" : ""}${cs ? " cmp-" + cs : ""}${ts}" data-n="${esc(c.n)}">${cs ? cmpTag(c.n, cs) : ""}
+      html += `<div class="c${q ? " have" : ""}${cs ? " cmp-" + cs : ""}${ts}" data-n="${esc(c.n)}" tabindex="0" role="button" aria-pressed="${q ? "true" : "false"}">${cs ? cmpTag(c.n, cs) : ""}
         <span class="n">#${esc(c.n)}${q > 1 ? ` <b class="dupb">×${q}</b>` : ""}</span><span class="nm">${esc(titleOf(c))}</span>${c.name && c.team ? `<span class="tm">${esc(c.team)}</span>` : ""}
-        ${q ? `<span class="qs"><button class="qb" data-d="-1" title="Menos uma">−</button><b>${q}</b><button class="qb" data-d="1" title="Mais uma">+</button></span>` : ""}</div>`;
+        ${q ? `<span class="qs"><button class="qb" data-d="-1" aria-label="Menos uma" title="Menos uma">${icon("minus")}</button><b>${q}</b><button class="qb" data-d="1" aria-label="Mais uma" title="Mais uma">${icon("plus")}</button></span>` : ""}</div>`;
     }
     html += `</div></details>`;
   }
-  $("main").innerHTML = html || `<div class="empty">Nenhuma carta encontrada.</div>`;
+  $("main").innerHTML = html || `<div class="empty">${icon("search")}<p>Nenhuma carta encontrada.</p></div>`;
   updateTotal();
   hydrateThumbs();
   if (view === "binder") renderBinder();
@@ -905,6 +905,7 @@ $("main").addEventListener("click", e => {
   if (e.target.closest(".mini,.qb,.c")) { e.stopImmediatePropagation(); e.preventDefault(); }
 }, true);
 $("binder").addEventListener("click", e => { if (viewing && e.target.closest(".pk")) e.stopImmediatePropagation(); }, true);
+$("main").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("c")) { e.preventDefault(); e.target.click(); } });
 async function openFriends() {
   if (!sb || !session) { toast("Inicia sessão (botão no topo) para usar os amigos"); return; }
   const m = modal(`<h2>Amigos</h2><p class="hint">A carregar…</p>`);
