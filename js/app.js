@@ -674,10 +674,10 @@ function renderBinder() {
   const firstReal = Math.max(bpage, 0), lastReal = Math.min(bpage + per - 1, P - 1);
   let cur = 0; BJUMPS.forEach((j, i) => { if (j.page <= firstReal) cur = i; });
   $("binder").innerHTML = `<div class="bnav">
-      <button class="btn" data-b="prev"${firstReal === 0 ? " disabled" : ""}>‹ Anterior</button>
+      <button class="btn" data-b="prev"${firstReal === 0 ? " disabled" : ""}>${icon("chev-left")} Anterior</button>
       <span class="info">Página${lastReal > firstReal ? "s" : ""} ${firstReal + 1}${lastReal > firstReal ? "–" + (lastReal + 1) : ""} de ${P}</span>
-      <button class="btn" data-b="next"${lastReal >= P - 1 ? " disabled" : ""}>Seguinte ›</button>
-      ${viewing ? "" : `<button class="btn" id="hist">🕘 Histórico</button>`}
+      <button class="btn" data-b="next"${lastReal >= P - 1 ? " disabled" : ""}>Seguinte ${icon("chev-right")}</button>
+      ${viewing ? "" : `<button class="btn" id="hist">${icon("history")} Histórico</button>`}
       <select id="bj" title="Ir para…">${BJUMPS.map((j, i) => `<option value="${j.page}"${i === cur ? " selected" : ""}>${esc(j.label)}</option>`).join("")}</select>
     </div>
     <div class="binder${per === 1 ? " one" : ""}">${pagesHtml}</div>
@@ -940,10 +940,10 @@ async function openFriends() {
       cache = { list, trades };
     }
     const tIn = trades.filter(t => t.status === "pending" && t.incoming), tOut = trades.filter(t => t.status === "pending" && !t.incoming), tDone = trades.filter(t => t.status !== "pending").slice(0, 5);
-    const tRow = (t, btns) => `<div class="cand"><div><div class="t">${esc(t.email.split("@")[0])}</div><div class="s">${t.cards.length} carta${t.cards.length > 1 ? "s" : ""}</div></div><div class="row" style="margin:0">${btns}</div></div>`;
+    const tRow = (t, btns) => `<div class="cand"><span class="av" aria-hidden="true">${esc(t.email[0].toUpperCase())}</span><div class="cgrow"><div class="t">${esc(t.email.split("@")[0])}</div><div class="s">${t.cards.length} carta${t.cards.length > 1 ? "s" : ""}</div></div><div class="row" style="margin:0">${btns}</div></div>`;
     const stTxt = { accepted: "aceite", declined: "recusado", cancelled: "cancelado" };
     const inc = list.filter(f => f.status === "pending" && f.incoming), out = list.filter(f => f.status === "pending" && !f.incoming), ok = list.filter(f => f.status === "accepted");
-    const row = (f, btns) => `<div class="cand"><div><div class="t">${esc(f.email)}</div></div><div class="row" style="margin:0">${btns}</div></div>`;
+    const row = (f, btns) => `<div class="cand"><span class="av" aria-hidden="true">${esc(f.email[0].toUpperCase())}</span><div class="cgrow"><div class="t">${esc(f.email)}</div></div><div class="row" style="margin:0">${btns}</div></div>`;
     if (!tab) tab = tIn.length ? "trades" : "friends";
     const note = txt => `<p class="hint fnote">${txt}</p>`;
     const panes = {
@@ -994,10 +994,13 @@ async function openFriends() {
     box.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
       const id = Number(b.dataset.id), f = list.find(x => x.id === id), a = b.dataset.a;
       if (a === "view") { m.close(); enterFriend(f); return; }
-      if (a === "del" && b.dataset.rm && !confirm(`Remover a ligação com ${f.email}? Deixam de ver a coleção um do outro.`)) return;
-      const r = a === "acc" ? await sb.rpc("accept_friend", { p_id: id }) : await sb.from("friendships").delete().eq("id", id);
-      if (r.error) { draw(FR_ERR(r.error)); return; }
-      refreshFriendBadge(); draw(a === "acc" ? "Ligação aceite." : "Feito.");
+      const run = async () => {
+        const r = a === "acc" ? await sb.rpc("accept_friend", { p_id: id }) : await sb.from("friendships").delete().eq("id", id);
+        if (r.error) { draw(FR_ERR(r.error)); return; }
+        refreshFriendBadge(); draw(a === "acc" ? "Ligação aceite." : "Feito.");
+      };
+      if (a === "del" && b.dataset.rm) { askBox("Remover amigo?", `Remover a ligação com <b>${esc(f.email)}</b>? Deixam de ver a coleção um do outro.`, "Remover", false, run); return; }
+      run();
     });
   }
   draw();
@@ -1008,8 +1011,8 @@ function renderTNote(list) {
   const el = $("tnote"); if (!el) return;
   if (!list.length) { el.hidden = true; el.innerHTML = ""; return; }
   el.innerHTML = `<div class="wrap tn-in">` + list.slice(0, 3).map(t =>
-    `<div class="tn-row"><span>🔔 <b>${esc(t.email.split("@")[0])}</b> pediu-te <b>${t.cards.length} carta${t.cards.length > 1 ? "s" : ""}</b></span><button class="btn primary" data-tvn="${t.id}">Ver pedido</button></div>`).join("") +
-    (list.length > 3 ? `<div class="hint" style="margin:0">+ ${list.length - 3} pedidos (em 👥 Amigos)</div>` : "") + `</div>`;
+    `<div class="tn-row"><span class="tn-i">${icon("bell")}</span><span><b>${esc(t.email.split("@")[0])}</b> pediu-te <b>${t.cards.length} carta${t.cards.length > 1 ? "s" : ""}</b></span><button class="btn primary" data-tvn="${t.id}">Ver pedido</button></div>`).join("") +
+    (list.length > 3 ? `<div class="hint" style="margin:0">+ ${list.length - 3} pedidos (em Amigos)</div>` : "") + `</div>`;
   el.hidden = false; el._list = list;
 }
 $("tnote").addEventListener("click", e => {
@@ -1024,7 +1027,7 @@ function openTradeView(t) {
   const name = t.email.split("@")[0], n = t.cards.length;
   $("tradeview").innerHTML = `<div class="tv-bar">
       <div><div class="tv-t">Pedido de ${esc(name)}</div><div class="hint" style="margin:2px 0 0">Quer <b>${n} carta${n > 1 ? "s" : ""}</b> das tuas repetidas. Se aceitares, passas <b>1 cópia de cada</b>.</div></div>
-      <div class="tv-act"><button class="btn" data-tva="back">← Voltar</button><button class="btn" data-tva="dec">Recusar</button><button class="btn ok" data-tva="acc">Aceitar</button></div>
+      <div class="tv-act"><button class="btn" data-tva="back">${icon("arrow-left")} Voltar</button><button class="btn" data-tva="dec">Recusar</button><button class="btn ok" data-tva="acc">Aceitar</button></div>
     </div>
     ${groups.map(g => `<section class="tv-g" style="--ac:${GROUP_COLOR(g.sub)}"><h3>${esc(cleanSub(g.sub))} <small>${g.cs.length}</small></h3><div class="tv-grid">${g.cs.map(c => { const q = have.get(c.n);
       return `<div class="tv-c${q > 1 ? "" : " gone"}"><span class="n">#${esc(c.n)}</span><span class="nm">${esc(titleOf(c))}</span>${c.name && c.team ? `<span class="tm">${esc(c.team)}</span>` : ""}<span class="tq">${q > 1 ? `tens ×${q}` : "já não é repetida · fica de fora"}</span></div>`; }).join("")}</div></section>`).join("")}`;
