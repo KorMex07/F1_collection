@@ -666,6 +666,7 @@ function renderBinder() {
 }
 function applyView() {
   document.body.classList.toggle("bv", view === "binder");
+  $("vw").dataset.on = view;
   document.querySelectorAll("#vw button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
   if (view === "binder") renderBinder();
 }
