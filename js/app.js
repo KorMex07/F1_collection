@@ -235,12 +235,13 @@ const RM_UI = matchMedia("(prefers-reduced-motion: reduce)");
 const isSheet = () => innerWidth < 600;
 const topModal = () => { const all = document.querySelectorAll(".modal:not(.closing)"); return all[all.length - 1] || null; };
 let toastTimer = null;
-function toast(msg, ic) {
+function toast(msg, ic, action) {
   let t = document.querySelector(".toast");
   if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); document.body.appendChild(t); }
-  t.innerHTML = (ic ? icon(ic) : "") + "<span>" + esc(msg) + "</span>";
+  t.innerHTML = (ic ? icon(ic) : "") + "<span>" + esc(msg) + "</span>" + (action ? `<button type="button" class="toast-act">${esc(action.label)}</button>` : "");
+  if (action) t.querySelector(".toast-act").addEventListener("click", () => { clearTimeout(toastTimer); t.remove(); action.fn(); });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.remove(), 2800);
+  toastTimer = setTimeout(() => t.remove(), action ? 5000 : 2800);
 }
 function openLogin() {
   const m = modal(`<h2>Entrar</h2>
@@ -480,7 +481,11 @@ function changeQty(n, next) {
   const cur = have.get(n);
   if (next === cur) return;
   const apply = () => { have.set(n, next); save(); render(); if (window.BinderFX) BinderFX.qty(n, cur || 0, next); };
-  if (!confirmOn) { apply(); return; }
+  if (!confirmOn) {
+    apply();
+    toast(next > cur ? `#${n} adicionada` : `#${n} removida`, next > cur ? "plus" : "minus", { label: "Desfazer", fn: () => { have.set(n, cur); save(); render(); } });
+    return;
+  }
   const c = BYID[compact(n)];
   const what = `<b>#${esc(c.n)} · ${esc(titleOf(c))}</b><br><span class="hint">${esc(cleanSub(c.sub))}</span>`;
   if (cur === 0) askBox("Adicionar carta?", what, "Adicionar", true, apply);
@@ -1141,7 +1146,7 @@ function setMore(open) { $("mpanel").hidden = !open; $("more").setAttribute("ari
 $("more").addEventListener("click", e => { e.stopPropagation(); setMore($("mpanel").hidden); });
 document.addEventListener("click", e => { if (!$("mpanel").hidden && !e.target.closest("#mwrap")) setMore(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") setMore(false); });
-$("mpanel").addEventListener("click", e => { if (e.target.closest("#odds,#exp,#imp,#introNow")) setMore(false); });
+$("mpanel").addEventListener("click", e => { if (e.target.closest("#odds,#exp,#imp,#introNow,#cpMiss,#cpDup")) setMore(false); });
 // window.Intro só existe depois de o landing.js carregar: consulta-se apenas dentro dos handlers
 function updIntroPref() { const p = window.Intro ? Intro.getPref() : "always"; document.querySelectorAll("#introPref button").forEach(b => b.classList.toggle("on", b.dataset.intro === p)); }
 $("introPref").addEventListener("click", e => { const b = e.target.closest("[data-intro]"); if (!b || !window.Intro) return; Intro.setPref(b.dataset.intro); updIntroPref(); });
@@ -1170,6 +1175,29 @@ function setSo() { document.querySelector(".controls").classList.toggle("so", sr
 new MutationObserver(setSo).observe(srch, { attributes: true, attributeFilter: ["class"] });
 
 
+function copyText(txt, okMsg) {
+  const done = () => toast(okMsg, "check");
+  const fallback = () => { const ta = document.createElement("textarea"); ta.value = txt; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); ok ? done() : toast("Não foi possível copiar", "x"); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+}
+$("cpMiss").addEventListener("click", () => {
+  const l = CARDS.filter(c => !have.has(c.n)).map(c => c.n);
+  copyText(l.length ? `Faltam (${l.length}): ${l.join(", ")}` : "Não me falta nenhuma carta", "Copiado");
+});
+$("cpDup").addEventListener("click", () => {
+  const l = CARDS.filter(c => have.get(c.n) > 1);
+  copyText(l.length ? `Repetidas (${l.length}): ${l.map(c => c.n + (have.get(c.n) > 2 ? " x" + (have.get(c.n) - 1) : "")).join(", ")}` : "Não tenho repetidas", "Copiado");
+});
+// atalhos: "/" pesquisa; L lista; C caderneta (fora de campos e sem janelas)
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || topModal()) return;
+  if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "")) return;
+  if (!$("intro") || !document.documentElement.classList.contains("intro-on")) {
+    if (e.key === "/") { e.preventDefault(); srch.classList.add("open"); qi.focus(); }
+    else if (e.key === "l" || e.key === "L") document.querySelector("#vw [data-v=list]").click();
+    else if (e.key === "c" || e.key === "C") document.querySelector("#vw [data-v=binder]").click();
+  }
+});
 $("exp").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify({ v: 2, qty: have.m }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");

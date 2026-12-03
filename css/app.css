@@ -205,6 +205,8 @@
   .cand .s { font-size: 12px; color: var(--muted); }
   .toast { position: fixed; display: inline-flex; gap: var(--s-2); align-items: center; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 18px; border-radius: var(--r-pill); box-shadow: var(--sh-3); font-size: 14px; font-weight: 600; z-index: var(--z-toast); max-width: 90vw; animation: toastIn var(--dur-2) var(--ease-out); }
   .toast .ic { width: 18px; height: 18px; }
+  .toast-act { margin-left: var(--s-2); border: 0; background: transparent; color: inherit; font: 700 var(--fs-sm) var(--font); text-decoration: underline; cursor: pointer; padding: 4px 6px; border-radius: var(--r-sm, 6px); }
+  .toast-act:focus-visible { outline: 2px solid currentColor; }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } }
   label.btn { display: inline-flex; align-items: center; gap: var(--s-2); }
 
